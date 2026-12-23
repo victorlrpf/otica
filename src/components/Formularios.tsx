@@ -52,7 +52,6 @@ export function FormPagamento({
   const saldoInicial = pedidoId ? saldoSemCobranca(d, pedidoId) : 0;
   const [valor, setValor] = useState(saldoInicial ? valorEmTexto(saldoInicial) : "");
   const [forma, setForma] = useState<NovoPagamento["forma"]>("pix");
-  const [parcelas, setParcelas] = useState(1);
   const [dataPg, setDataPg] = useState(hojeISO());
   const [obs, setObs] = useState("");
   const [erro, setErro] = useState("");
@@ -74,7 +73,6 @@ export function FormPagamento({
       pedidoId,
       valor: v,
       forma,
-      parcelas: forma === "cartao_credito" ? parcelas : 1,
       data: dataPg,
       observacao: obs,
     });
@@ -92,24 +90,13 @@ export function FormPagamento({
       </Campo>
       <Campo rotulo="Forma">
         <Select value={forma} onChange={(e) => setForma(e.target.value as NovoPagamento["forma"])}>
-          {(["pix", "dinheiro", "cartao_credito", "cartao_debito"] as const).map((f) => (
+          {(["pix", "dinheiro", "boleto"] as const).map((f) => (
             <option key={f} value={f}>
               {nomeForma[f]}
             </option>
           ))}
         </Select>
       </Campo>
-      {forma === "cartao_credito" && (
-        <Campo rotulo="Parcelas no cartão">
-          <Select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))}>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}x
-              </option>
-            ))}
-          </Select>
-        </Campo>
-      )}
       <Campo rotulo="Data">
         <Input type="date" value={dataPg} onChange={(e) => setDataPg(e.target.value)} />
       </Campo>
@@ -140,6 +127,7 @@ export function FormBoleto({
   const [parcelas, setParcelas] = useState(1);
   const [vencimento, setVencimento] = useState(somarDias(hojeISO(), 7));
   const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
   function escolherPedido(id: string) {
     setPedidoId(id);
@@ -150,7 +138,7 @@ export function FormBoleto({
   const v = paraNumero(valor);
   const valorParcela = v > 0 ? v / parcelas : 0;
 
-  function gerar(e: React.FormEvent) {
+  async function gerar(e: React.FormEvent) {
     e.preventDefault();
     if (!pedidoId) return setErro("Selecione o pedido.");
     if (!(v > 0)) return setErro("Informe um valor válido.");
@@ -158,8 +146,13 @@ export function FormBoleto({
     if (v > livre + 0.001)
       return setErro(`Valor maior que o saldo sem cobrança (${brl(livre)}). Cancele boletos em aberto antes.`);
     if (vencimento < hojeISO()) return setErro("O vencimento não pode estar no passado.");
-    const ids = gerarBoletos({ pedidoId, valorTotal: v, parcelas, primeiroVencimento: vencimento });
-    router.push(ids.length === 1 ? `/boletos/${ids[0]}` : `/boletos/carne?pedido=${pedidoId}`);
+    setEnviando(true);
+    try {
+      const ids = await gerarBoletos({ pedidoId, valorTotal: v, parcelas, primeiroVencimento: vencimento }, d);
+      router.push(ids.length === 1 ? `/boletos/${ids[0]}` : `/boletos/carne?pedido=${pedidoId}`);
+    } catch {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -185,7 +178,9 @@ export function FormBoleto({
       </div>
       {erro && <p className="text-sm text-red-600 sm:col-span-2">{erro}</p>}
       <div className="sm:col-span-2">
-        <Botao type="submit">Gerar boleto{parcelas > 1 ? "s" : ""}</Botao>
+        <Botao type="submit" disabled={enviando}>
+          {enviando ? "Gerando…" : `Gerar boleto${parcelas > 1 ? "s" : ""}`}
+        </Botao>
       </div>
     </form>
   );

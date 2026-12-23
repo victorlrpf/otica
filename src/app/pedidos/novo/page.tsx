@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Botao, Campo, Cartao, Input, Titulo, classeInput } from "@/components/ui";
-import { hojeISO, mascaraCPF, mascaraTelefone, paraNumero, somarDias } from "@/lib/format";
+import { brl, hojeISO, mascaraCPF, mascaraTelefone, paraNumero, somarDias } from "@/lib/format";
 import { criarPedido, receitaVazia } from "@/lib/store";
 import type { Grau, Receita } from "@/lib/types";
 
@@ -13,33 +13,51 @@ export default function NovoPedido() {
   const [armacao, setArmacao] = useState("");
   const [lentes, setLentes] = useState("");
   const [receita, setReceita] = useState<Receita>(receitaVazia());
-  const [valor, setValor] = useState("");
+  const [valorArmacao, setValorArmacao] = useState("");
+  const [valorLentes, setValorLentes] = useState("");
+  const [desconto, setDesconto] = useState("");
   const [dataPedido, setDataPedido] = useState(hojeISO());
   const [previsao, setPrevisao] = useState(somarDias(hojeISO(), 7));
   const [obs, setObs] = useState("");
   const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const num = (s: string) => (s.trim() ? paraNumero(s) : 0);
+  const vArm = num(valorArmacao);
+  const vLen = num(valorLentes);
+  const vDesc = num(desconto);
+  const subtotal = vArm + vLen;
+  const total = subtotal - vDesc;
 
   function grau(olho: "od" | "oe", campo: keyof Grau, v: string) {
     setReceita((r) => ({ ...r, [olho]: { ...r[olho], [campo]: v } }));
   }
 
-  function salvar(e: React.FormEvent) {
+  async function salvar(e: React.FormEvent) {
     e.preventDefault();
-    const valorTotal = paraNumero(valor);
     if (!cliente.nome.trim()) return setErro("Informe o nome do cliente.");
     if (!armacao.trim() && !lentes.trim()) return setErro("Informe a armação ou as lentes.");
-    if (!(valorTotal > 0)) return setErro("Informe um valor total válido.");
-    const id = criarPedido({
-      cliente,
-      armacao,
-      lentes,
-      receita,
-      valorTotal,
-      dataPedido,
-      previsaoEntrega: previsao,
-      observacoes: obs,
-    });
-    router.push(`/pedidos/${id}`);
+    if ([vArm, vLen, vDesc].some((v) => Number.isNaN(v) || v < 0)) return setErro("Confira os valores informados.");
+    if (vDesc > subtotal) return setErro("O desconto não pode ser maior que armação + lentes.");
+    if (!(total > 0)) return setErro("Informe o valor da armação e/ou das lentes.");
+    setSalvando(true);
+    try {
+      const id = await criarPedido({
+        cliente,
+        armacao,
+        valorArmacao: vArm,
+        lentes,
+        valorLentes: vLen,
+        desconto: vDesc,
+        receita,
+        dataPedido,
+        previsaoEntrega: previsao,
+        observacoes: obs,
+      });
+      router.push(`/pedidos/${id}`);
+    } catch {
+      setSalvando(false);
+    }
   }
 
   return (
@@ -108,16 +126,47 @@ export default function NovoPedido() {
         </Cartao>
 
         <Cartao titulo="Óculos e valores">
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
             <Campo rotulo="Armação">
               <Input value={armacao} placeholder="Marca / modelo / cor" onChange={(e) => setArmacao(e.target.value)} />
+            </Campo>
+            <Campo rotulo="Valor da armação (R$)">
+              <Input value={valorArmacao} inputMode="decimal" placeholder="0,00" onChange={(e) => setValorArmacao(e.target.value)} />
             </Campo>
             <Campo rotulo="Lentes">
               <Input value={lentes} placeholder="Tipo, índice, tratamentos" onChange={(e) => setLentes(e.target.value)} />
             </Campo>
-            <Campo rotulo="Valor total (R$) *">
-              <Input value={valor} inputMode="decimal" placeholder="0,00" onChange={(e) => setValor(e.target.value)} required />
+            <Campo rotulo="Valor das lentes (R$)">
+              <Input value={valorLentes} inputMode="decimal" placeholder="0,00" onChange={(e) => setValorLentes(e.target.value)} />
             </Campo>
+            <div className="hidden sm:block" />
+            <Campo rotulo="Desconto (R$)">
+              <Input value={desconto} inputMode="decimal" placeholder="0,00" onChange={(e) => setDesconto(e.target.value)} />
+            </Campo>
+          </div>
+
+          <dl className="mt-5 grid gap-1 rounded-lg bg-zinc-50 p-4 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-zinc-600">Armação</dt>
+              <dd>{brl(vArm || 0)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-zinc-600">Lentes</dt>
+              <dd>{brl(vLen || 0)}</dd>
+            </div>
+            {vDesc > 0 && (
+              <div className="flex justify-between text-emerald-700">
+                <dt>Desconto</dt>
+                <dd>− {brl(vDesc)}</dd>
+              </div>
+            )}
+            <div className="mt-1 flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold">
+              <dt>Valor do produto</dt>
+              <dd>{brl(Number.isNaN(total) ? 0 : Math.max(0, total))}</dd>
+            </div>
+          </dl>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="grid grid-cols-2 gap-4">
               <Campo rotulo="Data do pedido">
                 <Input type="date" value={dataPedido} onChange={(e) => setDataPedido(e.target.value)} />
@@ -138,7 +187,9 @@ export default function NovoPedido() {
           <Botao variante="secundario" onClick={() => router.back()}>
             Cancelar
           </Botao>
-          <Botao type="submit">Salvar pedido</Botao>
+          <Botao type="submit" disabled={salvando}>
+            {salvando ? "Salvando…" : "Salvar pedido"}
+          </Botao>
         </div>
       </div>
     </form>

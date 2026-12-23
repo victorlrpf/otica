@@ -110,7 +110,6 @@ export default function Pagamentos() {
                   </td>
                   <td>
                     {nomeForma[pg.forma]}
-                    {pg.parcelas > 1 && ` ${pg.parcelas}x`}
                   </td>
                   <td className="text-right">{brl(pg.valor)}</td>
                   <td>

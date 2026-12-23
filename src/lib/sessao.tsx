@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { limparCache } from "@/lib/store";
 import { supabaseNavegador } from "@/lib/supabase/cliente";
 
 export type Papel = "admin" | "atendente";
@@ -79,6 +80,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
 
   async function sair() {
     await supabase.auth.signOut();
+    limparCache();
     setPerfil(null);
     router.replace("/login");
     router.refresh();

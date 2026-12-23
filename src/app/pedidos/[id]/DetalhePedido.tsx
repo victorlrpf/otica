@@ -144,7 +144,6 @@ export function DetalhePedido() {
                       <td>{data(pg.data)}</td>
                       <td>
                         {nomeForma[pg.forma]}
-                        {pg.parcelas > 1 && ` ${pg.parcelas}x`}
                         {pg.observacao && <div className="text-xs text-zinc-500">{pg.observacao}</div>}
                       </td>
                       <td className="text-right">{brl(pg.valor)}</td>
@@ -200,7 +199,10 @@ export function DetalhePedido() {
         <div className="grid content-start gap-6">
           <Cartao titulo="Financeiro">
             <dl className="grid gap-2 text-sm">
-              <Linha rotulo="Total">{brl(p.valorTotal)}</Linha>
+              <Linha rotulo="Armação">{brl(p.valorArmacao)}</Linha>
+              <Linha rotulo="Lentes">{brl(p.valorLentes)}</Linha>
+              {p.desconto > 0 && <Linha rotulo="Desconto">− {brl(p.desconto)}</Linha>}
+              <Linha rotulo="Total" forte>{brl(p.valorTotal)}</Linha>
               <Linha rotulo="Pago">{brl(pagos)}</Linha>
               <div className="my-1 border-t border-zinc-100" />
               <Linha rotulo="Saldo" forte>

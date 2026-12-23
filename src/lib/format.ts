@@ -61,11 +61,9 @@ export const corStatusPedido: Record<StatusPedido, string> = {
 };
 
 export const nomeForma: Record<FormaPagamento, string> = {
-  dinheiro: "Dinheiro",
   pix: "Pix",
-  cartao_credito: "Cartão de crédito",
-  cartao_debito: "Cartão de débito",
-  boleto: "Boleto",
+  dinheiro: "Dinheiro",
+  boleto: "Boleto bancário",
 };
 
 export const nomeStatusPagamento: Record<StatusPagamento, string> = {

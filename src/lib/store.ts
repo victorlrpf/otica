@@ -1,79 +1,148 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { empresa } from "./config";
 import { gerarCodigoBarras, linhaDigitavel } from "./boleto";
-import { hojeISO, somarDias, somarMeses } from "./format";
-import type {
-  Boleto,
-  Cliente,
-  Dados,
-  FormaPagamento,
-  Pagamento,
-  Pedido,
-  Receita,
-  StatusBoleto,
-} from "./types";
+import { hojeISO, somarMeses } from "./format";
+import { supabaseNavegador } from "./supabase/cliente";
+import type { Boleto, Cliente, Dados, Pagamento, Pedido, Receita, StatusBoleto } from "./types";
 
-const CHAVE = "otica:dados:v1";
-
-const vazio: Dados = {
-  pedidos: [],
-  pagamentos: [],
-  boletos: [],
-  proximoPedido: 1,
-  proximoNossoNumero: 1,
-};
+// ---------- cache em memória, carregado do Supabase ----------
 
 let dados: Dados | null = null;
+let carregando: Promise<void> | null = null;
 const ouvintes = new Set<() => void>();
 
-function uid() {
-  return crypto.randomUUID();
-}
-
-function carregar(): Dados {
-  if (dados) return dados;
-  try {
-    const bruto = localStorage.getItem(CHAVE);
-    dados = bruto ? (JSON.parse(bruto) as Dados) : criarExemplo();
-  } catch {
-    dados = criarExemplo();
-  }
-  // grava sem notificar: carregar() roda durante a renderização
-  localStorage.setItem(CHAVE, JSON.stringify(dados));
-  return dados;
-}
-
-function salvar(novo: Dados) {
-  dados = novo;
-  localStorage.setItem(CHAVE, JSON.stringify(novo));
-  ouvintes.forEach((o) => o());
-}
-
-function alterar(fn: (d: Dados) => Dados) {
-  salvar(fn(carregar()));
-}
+const avisar = () => ouvintes.forEach((o) => o());
 
 function assinar(cb: () => void) {
   ouvintes.add(cb);
-  const aoMudarOutraAba = (e: StorageEvent) => {
-    if (e.key === CHAVE) {
-      dados = null;
-      cb();
-    }
-  };
-  window.addEventListener("storage", aoMudarOutraAba);
+  const aoFocar = () => recarregar();
+  window.addEventListener("focus", aoFocar);
   return () => {
     ouvintes.delete(cb);
-    window.removeEventListener("storage", aoMudarOutraAba);
+    window.removeEventListener("focus", aoFocar);
   };
 }
 
-/** Retorna null no servidor e na primeira renderização (antes de ler o localStorage). */
-export function useDados(): Dados | null {
-  return useSyncExternalStore(assinar, carregar, () => null);
+/** Busca pedidos, pagamentos e boletos (o RLS só devolve dados a usuários ativos). */
+export function recarregar(): Promise<void> {
+  carregando ??= (async () => {
+    const sb = supabaseNavegador();
+    const [pe, pg, bo] = await Promise.all([
+      sb.from("pedidos").select("*").order("numero", { ascending: false }),
+      sb.from("pagamentos").select("*").order("data", { ascending: false }),
+      sb.from("boletos").select("*").order("vencimento"),
+    ]);
+    const erro = pe.error ?? pg.error ?? bo.error;
+    if (erro) throw new Error(erro.message);
+    const pagamentos = (pg.data ?? []).map(dePagamento);
+    dados = {
+      pedidos: (pe.data ?? []).map(dePedido),
+      pagamentos,
+      boletos: (bo.data ?? []).map((b) => deBoleto(b, pagamentos)),
+    };
+    avisar();
+  })().finally(() => {
+    carregando = null;
+  });
+  return carregando;
 }
+
+export function limparCache() {
+  dados = null;
+  avisar();
+}
+
+/** Dados da ótica; null enquanto carrega. */
+export function useDados(): Dados | null {
+  const atual = useSyncExternalStore(assinar, () => dados, () => null);
+  useEffect(() => {
+    if (!dados) recarregar().catch((e) => alert(`Erro ao carregar dados: ${e.message}`));
+  }, []);
+  return atual;
+}
+
+/** Executa uma alteração, mostra o erro se falhar e recarrega os dados. */
+async function alterar<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    const r = await fn();
+    await recarregar();
+    return r;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    alert(`Não foi possível salvar: ${msg}`);
+    throw e;
+  }
+}
+
+function checar<T extends { error: { message: string } | null }>(r: T): T {
+  if (r.error) throw new Error(r.error.message);
+  return r;
+}
+
+// ---------- conversão banco <-> app ----------
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function dePedido(r: any): Pedido {
+  return {
+    id: r.id,
+    numero: Number(r.numero),
+    cliente: {
+      nome: r.cliente_nome,
+      cpf: r.cliente_cpf,
+      telefone: r.cliente_telefone,
+      endereco: r.cliente_endereco,
+    },
+    armacao: r.armacao,
+    valorArmacao: Number(r.valor_armacao),
+    lentes: r.lentes,
+    valorLentes: Number(r.valor_lentes),
+    desconto: Number(r.desconto),
+    valorTotal: Number(r.valor_total),
+    receita: { ...receitaVazia(), ...(r.receita ?? {}) },
+    dataPedido: r.data_pedido,
+    previsaoEntrega: r.previsao_entrega ?? "",
+    status: r.status,
+    dataPronto: r.data_pronto ?? undefined,
+    dataRetirada: r.data_retirada ?? undefined,
+    retiradoPor: r.retirado_por ?? undefined,
+    observacoes: r.observacoes,
+  };
+}
+
+function dePagamento(r: any): Pagamento {
+  return {
+    id: r.id,
+    pedidoId: r.pedido_id,
+    valor: Number(r.valor),
+    forma: r.forma,
+    data: r.data,
+    status: r.status,
+    boletoId: r.boleto_id ?? undefined,
+    observacao: r.observacao,
+  };
+}
+
+function deBoleto(r: any, pagamentos: Pagamento[]): Boleto {
+  return {
+    id: r.id,
+    pedidoId: r.pedido_id,
+    pagamentoId: pagamentos.find((p) => p.boletoId === r.id)?.id,
+    nossoNumero: r.nosso_numero,
+    parcela: r.parcela,
+    totalParcelas: r.total_parcelas,
+    valor: Number(r.valor),
+    emissao: r.emissao,
+    vencimento: r.vencimento,
+    codigoBarras: r.codigo_barras,
+    linhaDigitavel: r.linha_digitavel,
+    status: r.status,
+    dataPagamento: r.data_pagamento ?? undefined,
+    sacado: r.sacado,
+  };
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 // ---------- consultas ----------
 
@@ -101,9 +170,7 @@ export function saldoSemCobranca(d: Dados, pedidoId: string) {
   if (!pedido) return 0;
   return Math.max(
     0,
-    round2(
-      pedido.valorTotal - totalPago(d, pedidoId) - totalPendente(d, pedidoId),
-    ),
+    round2(pedido.valorTotal - totalPago(d, pedidoId) - totalPendente(d, pedidoId)),
   );
 }
 
@@ -121,89 +188,93 @@ function round2(v: number) {
 export interface NovoPedido {
   cliente: Cliente;
   armacao: string;
+  valorArmacao: number;
   lentes: string;
+  valorLentes: number;
+  desconto: number;
   receita: Receita;
-  valorTotal: number;
   dataPedido: string;
   previsaoEntrega: string;
   observacoes: string;
 }
 
-export function criarPedido(input: NovoPedido): string {
-  const id = uid();
-  alterar((d) => ({
-    ...d,
-    proximoPedido: d.proximoPedido + 1,
-    pedidos: [
-      { ...input, id, numero: d.proximoPedido, status: "producao" },
-      ...d.pedidos,
-    ],
-  }));
-  return id;
+export function criarPedido(input: NovoPedido): Promise<string> {
+  return alterar(async () => {
+    const { data } = checar(
+      await supabaseNavegador()
+        .from("pedidos")
+        .insert({
+          cliente_nome: input.cliente.nome.trim(),
+          cliente_cpf: input.cliente.cpf,
+          cliente_telefone: input.cliente.telefone,
+          cliente_endereco: input.cliente.endereco ?? "",
+          armacao: input.armacao,
+          valor_armacao: round2(input.valorArmacao),
+          lentes: input.lentes,
+          valor_lentes: round2(input.valorLentes),
+          desconto: round2(input.desconto),
+          receita: input.receita,
+          data_pedido: input.dataPedido,
+          previsao_entrega: input.previsaoEntrega || null,
+          observacoes: input.observacoes,
+        })
+        .select("id")
+        .single(),
+    );
+    return data!.id as string;
+  });
 }
 
-function mudarPedido(id: string, patch: Partial<Pedido>) {
-  alterar((d) => ({
-    ...d,
-    pedidos: d.pedidos.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-  }));
+function mudarPedido(id: string, patch: Record<string, unknown>) {
+  return alterar(async () => {
+    checar(await supabaseNavegador().from("pedidos").update(patch).eq("id", id));
+  });
 }
 
-export function marcarPronto(id: string) {
-  mudarPedido(id, { status: "pronto", dataPronto: hojeISO() });
-}
+export const marcarPronto = (id: string) =>
+  mudarPedido(id, { status: "pronto", data_pronto: hojeISO() });
 
-export function voltarParaProducao(id: string) {
-  mudarPedido(id, { status: "producao", dataPronto: undefined });
-}
+export const voltarParaProducao = (id: string) =>
+  mudarPedido(id, { status: "producao", data_pronto: null });
 
-export function registrarRetirada(
-  id: string,
-  retiradoPor: string,
-  dataRetirada: string,
-) {
-  mudarPedido(id, { status: "entregue", retiradoPor, dataRetirada });
-}
+export const registrarRetirada = (id: string, retiradoPor: string, dataRetirada: string) =>
+  mudarPedido(id, { status: "entregue", retirado_por: retiradoPor, data_retirada: dataRetirada });
 
-export function cancelarPedido(id: string) {
-  mudarPedido(id, { status: "cancelado" });
-}
+export const cancelarPedido = (id: string) => mudarPedido(id, { status: "cancelado" });
 
 export interface NovoPagamento {
   pedidoId: string;
   valor: number;
-  forma: Exclude<FormaPagamento, "boleto">;
-  parcelas: number;
+  /** "boleto" aqui = cliente pagou um boleto bancário (registro manual) */
+  forma: "pix" | "dinheiro" | "boleto";
   data: string;
   observacao: string;
 }
 
-export function registrarPagamento(input: NovoPagamento): string {
-  const id = uid();
-  alterar((d) => ({
-    ...d,
-    pagamentos: [
-      { ...input, id, valor: round2(input.valor), status: "pago" },
-      ...d.pagamentos,
-    ],
-  }));
-  return id;
+export function registrarPagamento(input: NovoPagamento) {
+  return alterar(async () => {
+    checar(
+      await supabaseNavegador().from("pagamentos").insert({
+        pedido_id: input.pedidoId,
+        valor: round2(input.valor),
+        forma: input.forma,
+        data: input.data,
+        status: "pago",
+        observacao: input.observacao,
+      }),
+    );
+  });
 }
 
 export function cancelarPagamento(id: string) {
-  alterar((d) => {
-    const pg = d.pagamentos.find((p) => p.id === id);
-    return {
-      ...d,
-      pagamentos: d.pagamentos.map((p) =>
-        p.id === id ? { ...p, status: "cancelado" } : p,
-      ),
-      boletos: d.boletos.map((b) =>
-        pg?.boletoId && b.id === pg.boletoId
-          ? { ...b, status: "cancelado" }
-          : b,
-      ),
-    };
+  return alterar(async () => {
+    const sb = supabaseNavegador();
+    const { data } = checar(
+      await sb.from("pagamentos").update({ status: "cancelado" }).eq("id", id).select("boleto_id").single(),
+    );
+    if (data?.boleto_id) {
+      checar(await sb.from("boletos").update({ status: "cancelado" }).eq("id", data.boleto_id));
+    }
   });
 }
 
@@ -215,24 +286,22 @@ export interface NovosBoletos {
 }
 
 /** Gera um boleto por parcela (carnê) e um pagamento pendente para cada. */
-export function gerarBoletos(input: NovosBoletos): string[] {
-  const ids: string[] = [];
-  alterar((d) => {
+export function gerarBoletos(input: NovosBoletos, d: Dados): Promise<string[]> {
+  return alterar(async () => {
     const pedido = d.pedidos.find((p) => p.id === input.pedidoId);
     if (!pedido) throw new Error("Pedido não encontrado");
-    const n = Math.max(1, Math.floor(input.parcelas));
+    const n = Math.min(12, Math.max(1, Math.floor(input.parcelas)));
+    const sb = supabaseNavegador();
+    const { data: primeiro } = checar(await sb.rpc("reservar_nosso_numero", { qtd: n }));
+
     const centavos = Math.round(input.valorTotal * 100);
     const base = Math.floor(centavos / n);
     const resto = centavos - base * n;
 
-    const boletos: Boleto[] = [];
-    const pagamentos: Pagamento[] = [];
-    let nn = d.proximoNossoNumero;
-
-    for (let i = 0; i < n; i++) {
+    const linhas = Array.from({ length: n }, (_, i) => {
       const valor = (base + (i === 0 ? resto : 0)) / 100;
       const vencimento = somarMeses(input.primeiroVencimento, i);
-      const nossoNumero = String(nn++).padStart(8, "0");
+      const nossoNumero = String(Number(primeiro) + i).padStart(8, "0");
       const codigoBarras = gerarCodigoBarras({
         banco: empresa.banco,
         agencia: empresa.agencia,
@@ -242,176 +311,57 @@ export function gerarBoletos(input: NovosBoletos): string[] {
         valor,
         vencimento,
       });
-      const boletoId = uid();
-      const pagamentoId = uid();
-      ids.push(boletoId);
-      boletos.push({
-        id: boletoId,
-        pedidoId: pedido.id,
-        pagamentoId,
-        nossoNumero,
+      return {
+        pedido_id: pedido.id,
+        nosso_numero: nossoNumero,
         parcela: i + 1,
-        totalParcelas: n,
+        total_parcelas: n,
         valor,
         emissao: hojeISO(),
         vencimento,
-        codigoBarras,
-        linhaDigitavel: linhaDigitavel(codigoBarras),
+        codigo_barras: codigoBarras,
+        linha_digitavel: linhaDigitavel(codigoBarras),
         status: "aberto",
         sacado: pedido.cliente,
-      });
-      pagamentos.push({
-        id: pagamentoId,
-        pedidoId: pedido.id,
-        valor,
-        forma: "boleto",
-        parcelas: 1,
-        data: vencimento,
-        status: "pendente",
-        boletoId,
-        observacao: n > 1 ? `Boleto parcela ${i + 1}/${n}` : "Boleto",
-      });
-    }
+      };
+    });
 
-    return {
-      ...d,
-      proximoNossoNumero: nn,
-      boletos: [...boletos, ...d.boletos],
-      pagamentos: [...pagamentos, ...d.pagamentos],
-    };
+    const { data: criados } = checar(await sb.from("boletos").insert(linhas).select("id, parcela, valor, vencimento"));
+    const lista = (criados ?? []).sort((a, b) => a.parcela - b.parcela);
+    checar(
+      await sb.from("pagamentos").insert(
+        lista.map((b) => ({
+          pedido_id: pedido.id,
+          valor: b.valor,
+          forma: "boleto",
+          data: b.vencimento,
+          status: "pendente",
+          boleto_id: b.id,
+          observacao: n > 1 ? `Boleto parcela ${b.parcela}/${n}` : "Boleto",
+        })),
+      ),
+    );
+    return lista.map((b) => b.id as string);
   });
-  return ids;
 }
 
 export function baixarBoleto(id: string, dataPagamento: string) {
-  alterar((d) => {
-    const b = d.boletos.find((x) => x.id === id);
-    return {
-      ...d,
-      boletos: d.boletos.map((x) =>
-        x.id === id ? { ...x, status: "pago", dataPagamento } : x,
-      ),
-      pagamentos: d.pagamentos.map((p) =>
-        b && p.id === b.pagamentoId
-          ? { ...p, status: "pago", data: dataPagamento }
-          : p,
-      ),
-    };
+  return alterar(async () => {
+    const sb = supabaseNavegador();
+    checar(await sb.from("boletos").update({ status: "pago", data_pagamento: dataPagamento }).eq("id", id));
+    checar(await sb.from("pagamentos").update({ status: "pago", data: dataPagamento }).eq("boleto_id", id));
   });
 }
 
 export function cancelarBoleto(id: string) {
-  alterar((d) => {
-    const b = d.boletos.find((x) => x.id === id);
-    return {
-      ...d,
-      boletos: d.boletos.map((x) =>
-        x.id === id ? { ...x, status: "cancelado" } : x,
-      ),
-      pagamentos: d.pagamentos.map((p) =>
-        b && p.id === b.pagamentoId ? { ...p, status: "cancelado" } : p,
-      ),
-    };
+  return alterar(async () => {
+    const sb = supabaseNavegador();
+    checar(await sb.from("boletos").update({ status: "cancelado" }).eq("id", id));
+    checar(await sb.from("pagamentos").update({ status: "cancelado" }).eq("boleto_id", id));
   });
 }
 
-export function apagarTudo() {
-  salvar({ ...vazio });
-}
-
-export function restaurarExemplo() {
-  dados = null;
-  localStorage.removeItem(CHAVE);
-  salvar(criarExemplo());
-}
-
-// ---------- dados de exemplo ----------
-
-function receitaVazia(): Receita {
+export function receitaVazia(): Receita {
   const g = { esferico: "", cilindrico: "", eixo: "" };
   return { od: { ...g }, oe: { ...g }, adicao: "", dnp: "", medico: "" };
 }
-
-function criarExemplo(): Dados {
-  const hoje = hojeISO();
-  const p1: Pedido = {
-    id: uid(),
-    numero: 1,
-    cliente: {
-      nome: "Maria Souza",
-      cpf: "123.456.789-09",
-      telefone: "(11) 98888-7777",
-      endereco: "Av. Brasil, 500 - São Paulo/SP",
-    },
-    armacao: "Ray-Ban RB5154 Clubmaster",
-    lentes: "Multifocal antirreflexo 1.67",
-    receita: {
-      od: { esferico: "-2,00", cilindrico: "-0,75", eixo: "180" },
-      oe: { esferico: "-1,75", cilindrico: "-0,50", eixo: "170" },
-      adicao: "+2,00",
-      dnp: "31/32",
-      medico: "Dr. Carlos Lima",
-    },
-    valorTotal: 1890,
-    dataPedido: somarDias(hoje, -10),
-    previsaoEntrega: somarDias(hoje, -2),
-    status: "pronto",
-    dataPronto: somarDias(hoje, -1),
-    observacoes: "",
-  };
-  const p2: Pedido = {
-    id: uid(),
-    numero: 2,
-    cliente: {
-      nome: "João Pereira",
-      cpf: "987.654.321-00",
-      telefone: "(11) 97777-6666",
-    },
-    armacao: "Armação acetato preta",
-    lentes: "Visão simples filtro azul",
-    receita: {
-      ...receitaVazia(),
-      od: { esferico: "-1,00", cilindrico: "", eixo: "" },
-      oe: { esferico: "-1,25", cilindrico: "", eixo: "" },
-      dnp: "32/32",
-    },
-    valorTotal: 650,
-    dataPedido: somarDias(hoje, -3),
-    previsaoEntrega: somarDias(hoje, 4),
-    status: "producao",
-    observacoes: "Cliente pediu estojo rígido.",
-  };
-
-  const base: Dados = {
-    pedidos: [p2, p1],
-    pagamentos: [
-      {
-        id: uid(),
-        pedidoId: p1.id,
-        valor: 890,
-        forma: "pix",
-        parcelas: 1,
-        data: p1.dataPedido,
-        status: "pago",
-        observacao: "Entrada",
-      },
-      {
-        id: uid(),
-        pedidoId: p2.id,
-        valor: 650,
-        forma: "cartao_credito",
-        parcelas: 3,
-        data: p2.dataPedido,
-        status: "pago",
-        observacao: "",
-      },
-    ],
-    boletos: [],
-    proximoPedido: 3,
-    proximoNossoNumero: 1,
-  };
-  dados = base;
-  return base;
-}
-
-export { receitaVazia };

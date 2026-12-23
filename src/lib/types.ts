@@ -1,11 +1,6 @@
 export type StatusPedido = "producao" | "pronto" | "entregue" | "cancelado";
 
-export type FormaPagamento =
-  | "dinheiro"
-  | "pix"
-  | "cartao_credito"
-  | "cartao_debito"
-  | "boleto";
+export type FormaPagamento = "pix" | "dinheiro" | "boleto";
 
 export type StatusPagamento = "pago" | "pendente" | "cancelado";
 
@@ -37,10 +32,14 @@ export interface Pedido {
   numero: number;
   cliente: Cliente;
   armacao: string;
+  valorArmacao: number;
   lentes: string;
-  receita: Receita;
+  valorLentes: number;
+  desconto: number;
+  /** Calculado no banco: armação + lentes − desconto */
   valorTotal: number;
-  dataPedido: string; // ISO yyyy-mm-dd
+  receita: Receita;
+  dataPedido: string; // yyyy-mm-dd
   previsaoEntrega: string;
   status: StatusPedido;
   dataPronto?: string;
@@ -54,7 +53,6 @@ export interface Pagamento {
   pedidoId: string;
   valor: number;
   forma: FormaPagamento;
-  parcelas: number;
   data: string;
   status: StatusPagamento;
   boletoId?: string;
@@ -64,7 +62,7 @@ export interface Pagamento {
 export interface Boleto {
   id: string;
   pedidoId: string;
-  pagamentoId: string;
+  pagamentoId?: string;
   nossoNumero: string;
   parcela: number;
   totalParcelas: number;
@@ -82,6 +80,4 @@ export interface Dados {
   pedidos: Pedido[];
   pagamentos: Pagamento[];
   boletos: Boleto[];
-  proximoPedido: number;
-  proximoNossoNumero: number;
 }
