@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { Navegacao } from "@/components/Navegacao";
+import { SomenteNavegador } from "@/components/SomenteNavegador";
+import { Carregando } from "@/components/ui";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,7 +32,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Navegacao />
         </Suspense>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 print:max-w-none print:p-0">
-          {children}
+          <Suspense fallback={<Carregando />}>
+            <SomenteNavegador>{children}</SomenteNavegador>
+          </Suspense>
         </main>
       </body>
     </html>

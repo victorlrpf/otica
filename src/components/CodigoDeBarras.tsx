@@ -10,13 +10,15 @@ export function CodigoDeBarras({
 }) {
   const larguras = larguraBarrasITF(codigo);
   const total = larguras.reduce((s, w) => s + w, 0);
-  let x = 0;
-  const barras = larguras.map((w, i) => {
-    const rect =
-      i % 2 === 0 ? <rect key={i} x={x} y={0} width={w} height={altura} /> : null;
-    x += w;
-    return rect;
-  });
+  const posicoes = larguras.reduce<number[]>(
+    (acc, w, i) => [...acc, i === 0 ? 0 : acc[i - 1] + larguras[i - 1]],
+    [],
+  );
+  const barras = larguras.map((w, i) =>
+    i % 2 === 0 ? (
+      <rect key={i} x={posicoes[i]} y={0} width={w} height={altura} />
+    ) : null,
+  );
   return (
     <svg
       viewBox={`0 0 ${total} ${altura}`}

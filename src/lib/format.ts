@@ -12,6 +12,15 @@ const moeda = new Intl.NumberFormat("pt-BR", {
 
 export const brl = (v: number) => moeda.format(v || 0);
 
+/** Converte "1.234,56" ou "1234.56" em número. */
+export function paraNumero(v: string) {
+  const s = v.trim();
+  if (s.includes(",")) return Number(s.replace(/\./g, "").replace(",", "."));
+  return Number(s);
+}
+
+export const valorEmTexto = (v: number) => v.toFixed(2).replace(".", ",");
+
 export function data(iso?: string) {
   if (!iso) return "—";
   const [a, m, d] = iso.slice(0, 10).split("-");
