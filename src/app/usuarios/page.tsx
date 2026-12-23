@@ -74,76 +74,125 @@ function Usuarios() {
         </Cartao>
       )}
 
-      <Tabela>
-        <thead>
-          <tr>
-            <th>Nome</th>
-            <th className="hidden md:table-cell">E-mail</th>
-            <th>Nível</th>
-            <th>Situação</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {lista.map((u) => {
-            const souEu = u.id === eu?.id;
-            return (
-              <tr key={u.id}>
-                <td className="font-medium">
-                  {u.nome || "—"} {souEu && <span className="text-xs text-zinc-500">(você)</span>}
-                  <div className="text-xs font-normal text-zinc-500 md:hidden">{u.email}</div>
-                </td>
-                <td className="hidden md:table-cell">{u.email}</td>
-                <td>
-                  <Select
-                    value={u.papel}
-                    disabled={souEu}
-                    className="w-40 py-1"
-                    onChange={(e) => executar(alterarPapel(u.id, e.target.value), "Nível atualizado.")}
-                  >
-                    <option value="atendente">Atendente</option>
-                    <option value="admin">Administrador</option>
-                  </Select>
-                </td>
-                <td>
-                  <Selo cor={u.ativo ? "bg-emerald-100 text-emerald-800" : "bg-zinc-200 text-zinc-600"}>
-                    {u.ativo ? "Ativo" : "Inativo"}
-                  </Selo>
-                </td>
-                <td className="whitespace-nowrap text-right">
-                  <span className="inline-flex gap-1">
-                    <Botao
-                      pequeno
-                      variante="secundario"
-                      onClick={() => {
-                        const s = prompt(`Nova senha para ${u.email} (mín. 8 caracteres):`);
-                        if (s) executar(redefinirSenha(u.id, s), "Senha redefinida.");
-                      }}
-                    >
-                      Redefinir senha
-                    </Botao>
-                    {!souEu && (
-                      <Botao
-                        pequeno
-                        variante={u.ativo ? "perigo" : "sucesso"}
-                        onClick={() =>
-                          executar(alterarAtivo(u.id, !u.ativo), u.ativo ? "Usuário desativado." : "Usuário ativado.")
-                        }
-                      >
-                        {u.ativo ? "Desativar" : "Ativar"}
-                      </Botao>
-                    )}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </Tabela>
+      {/* Celular: cartões */}
+      <ul className="grid gap-3 md:hidden">
+        {lista.map((u) => {
+          const souEu = u.id === eu?.id;
+          return (
+            <li key={u.id} className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {u.nome || "—"} {souEu && <span className="text-xs text-zinc-500">(você)</span>}
+                  </p>
+                  <p className="truncate text-xs text-zinc-500">{u.email}</p>
+                </div>
+                <SeloSituacao ativo={u.ativo} />
+              </div>
+              <div className="mt-3">
+                <SeletorNivel u={u} souEu={souEu} executar={executar} />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <AcoesUsuario u={u} souEu={souEu} executar={executar} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* Telas maiores: tabela */}
+      <div className="hidden md:block">
+        <Tabela>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>E-mail</th>
+              <th>Nível</th>
+              <th>Situação</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {lista.map((u) => {
+              const souEu = u.id === eu?.id;
+              return (
+                <tr key={u.id}>
+                  <td className="font-medium">
+                    {u.nome || "—"} {souEu && <span className="text-xs text-zinc-500">(você)</span>}
+                  </td>
+                  <td>{u.email}</td>
+                  <td className="w-48">
+                    <SeletorNivel u={u} souEu={souEu} executar={executar} />
+                  </td>
+                  <td>
+                    <SeloSituacao ativo={u.ativo} />
+                  </td>
+                  <td className="whitespace-nowrap text-right">
+                    <span className="inline-flex gap-1">
+                      <AcoesUsuario u={u} souEu={souEu} executar={executar} />
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </Tabela>
+      </div>
 
       <p className="mt-4 text-xs text-zinc-500">
         Administrador: tudo, inclusive usuários e exclusões. Atendente: pedidos, retirada, pagamentos e boletos.
       </p>
+    </>
+  );
+}
+
+type Executar = (p: Promise<{ ok: boolean; erro?: string }>, sucesso: string) => Promise<boolean>;
+
+function SeloSituacao({ ativo }: { ativo: boolean }) {
+  return (
+    <Selo cor={ativo ? "bg-emerald-100 text-emerald-800" : "bg-zinc-200 text-zinc-600"}>
+      {ativo ? "Ativo" : "Inativo"}
+    </Selo>
+  );
+}
+
+function SeletorNivel({ u, souEu, executar }: { u: Perfil; souEu: boolean; executar: Executar }) {
+  return (
+    <Select
+      value={u.papel}
+      disabled={souEu}
+      aria-label={`Nível de ${u.nome || u.email}`}
+      className="py-1.5"
+      onChange={(e) => executar(alterarPapel(u.id, e.target.value), "Nível atualizado.")}
+    >
+      <option value="atendente">Atendente</option>
+      <option value="admin">Administrador</option>
+    </Select>
+  );
+}
+
+function AcoesUsuario({ u, souEu, executar }: { u: Perfil; souEu: boolean; executar: Executar }) {
+  return (
+    <>
+      <Botao
+        pequeno
+        variante="secundario"
+        onClick={() => {
+          const s = prompt(`Nova senha para ${u.email} (mín. 8 caracteres):`);
+          if (s) executar(redefinirSenha(u.id, s), "Senha redefinida.");
+        }}
+      >
+        Redefinir senha
+      </Botao>
+      {!souEu && (
+        <Botao
+          pequeno
+          variante={u.ativo ? "perigo" : "sucesso"}
+          onClick={() => executar(alterarAtivo(u.id, !u.ativo), u.ativo ? "Usuário desativado." : "Usuário ativado.")}
+        >
+          {u.ativo ? "Desativar" : "Ativar"}
+        </Botao>
+      )}
     </>
   );
 }

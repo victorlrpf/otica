@@ -84,10 +84,10 @@ export default function NovoPedido() {
 
         <Cartao titulo="Receita">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[480px] text-sm">
+            <table className="w-full min-w-[300px] text-sm">
               <thead>
                 <tr className="text-left text-zinc-500">
-                  <th className="w-16 pb-2 font-medium" />
+                  <th className="w-10 pb-2 font-medium" />
                   <th className="pb-2 font-medium">Esférico</th>
                   <th className="pb-2 font-medium">Cilíndrico</th>
                   <th className="pb-2 font-medium">Eixo</th>

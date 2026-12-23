@@ -85,7 +85,7 @@ export function Retirada() {
             />
           ) : (
             <Cartao>
-              <Vazio>Selecione um pedido ao lado para registrar a retirada.</Vazio>
+              <Vazio>Selecione um pedido na lista para registrar a retirada.</Vazio>
             </Cartao>
           )}
         </div>

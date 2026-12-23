@@ -5,6 +5,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Itens de grid podem encolher; o conteúdo largo (tabelas) rola dentro do próprio bloco
+   em vez de alargar a página no celular. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
+
 @media print {
   @page {
     size: A4;
