@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { TelaAcesso } from "@/components/TelaAcesso";
 import { Botao, Campo, Input } from "@/components/ui";
 import { supabaseNavegador } from "@/lib/supabase/cliente";
@@ -14,11 +13,6 @@ export default function Login() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [semUsuarios, setSemUsuarios] = useState(false);
-
-  useEffect(() => {
-    supabase.rpc("existe_usuario").then(({ data }) => setSemUsuarios(data === false));
-  }, [supabase]);
 
   async function entrar(e: React.FormEvent) {
     e.preventDefault();
@@ -58,14 +52,6 @@ export default function Login() {
           {enviando ? "Entrando…" : "Entrar"}
         </Botao>
       </form>
-      {semUsuarios && (
-        <p className="mt-5 border-t border-zinc-100 pt-4 text-center text-sm text-zinc-600">
-          Nenhum usuário cadastrado ainda.{" "}
-          <Link href="/primeiro-acesso" className="font-medium text-indigo-600 hover:underline">
-            Criar o primeiro administrador
-          </Link>
-        </p>
-      )}
     </TelaAcesso>
   );
 }

@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const ROTAS_PUBLICAS = ["/login", "/primeiro-acesso"];
+const ROTAS_PUBLICAS = ["/login"];
 
 /** Renova a sessão do Supabase e manda para /login quem não estiver logado. */
 export async function proxy(request: NextRequest) {

@@ -31,7 +31,7 @@ const Contexto = createContext<Sessao>({
 
 export const useSessao = () => useContext(Contexto);
 
-export const ROTAS_PUBLICAS = ["/login", "/primeiro-acesso"];
+export const ROTAS_PUBLICAS = ["/login"];
 
 export function ProvedorSessao({ children }: { children: ReactNode }) {
   const supabase = supabaseNavegador();
