@@ -4,7 +4,10 @@ Front-end em Next.js 16 (App Router, TypeScript, Tailwind) para gerenciar uma ó
 
 - **Óculos (pedidos)**: cliente, receita (OD/OE, adição, DNP), armação, lentes, valor e previsão de entrega. Status: em produção → pronto → entregue.
 - **Retirada**: lista de óculos prontos, conferência e registro de quem retirou. Avisa se ainda há saldo e permite receber na hora.
-- **Pagamentos**: Pix, dinheiro, cartão de crédito (com parcelas) e débito; estorno; resumo do mês por forma de pagamento.
+- **Login e níveis de acesso**: administrador (tudo, inclusive usuários) e atendente (pedidos, retirada, pagamentos, boletos).
+- **Usuários**: o admin cria usuários com senha inicial, troca o nível, ativa/desativa e redefine senha.
+- **Valor do produto**: valor da armação + valor das lentes − desconto (calculado no banco).
+- **Pagamentos**: Pix, dinheiro e boleto bancário; estorno; resumo do mês por forma de pagamento.
 - **Boletos**: boleto único ou carnê (até 12 parcelas mensais), linha digitável e código de barras no padrão FEBRABAN (com o fator de vencimento novo, de 2025), impressão/PDF, baixa e cancelamento.
 
 ## Rodar localmente
@@ -14,7 +17,13 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:3000. Na primeira visita o app cria dois pedidos de exemplo.
+Copie `.env.example` para `.env.local` e preencha. Abra http://localhost:3000: sem nenhum usuário no banco, a tela de login oferece **Criar o primeiro administrador**.
+
+### Supabase
+
+- Projeto `otica` (região São Paulo). O esquema está em `supabase/migrations/`.
+- `SUPABASE_SECRET_KEY` (chave `sb_secret_...` em Project Settings → API Keys) é necessária para o admin criar usuários e redefinir senhas. Configure-a só no servidor (`.env.local` e Vercel), nunca com `NEXT_PUBLIC_`.
+- Recomendado: em Authentication → Sign In / Providers, desligar **Allow new users to sign up** depois de criar o administrador. Mesmo ligado, quem se cadastra sozinho fica inativo e não vê dados (RLS).
 
 ## Deploy na Vercel
 
@@ -33,9 +42,7 @@ Variáveis opcionais (Settings → Environment Variables) com os dados que apare
 
 ## Limitações atuais (próximos passos)
 
-- **Dados ficam no navegador** (localStorage): cada computador vê só os próprios dados. Para várias máquinas, ligar um banco (ex.: Postgres pelo Marketplace da Vercel) e mover `src/lib/store.ts` para chamadas de API.
 - **Boleto sem registro bancário**: a linha digitável e o código de barras são válidos no formato, mas o boleto só é pago na rede bancária depois de registrado no banco ou num emissor (Asaas, Mercado Pago, Efí, banco do cedente…). A integração entra em `gerarBoletos` e `baixarBoleto` (webhook de pagamento).
-- Sem login de usuários.
 
 ## Estrutura
 
