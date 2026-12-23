@@ -5,6 +5,14 @@ import { useState } from "react";
 import { Botao, Campo, Cartao, Input, Titulo, classeInput } from "@/components/ui";
 import { brl, hojeISO, mascaraCPF, mascaraTelefone, paraNumero, somarDias } from "@/lib/format";
 import { criarPedido, receitaVazia, valorDoDesconto } from "@/lib/store";
+import {
+  filtrarAdicao,
+  filtrarDioptria,
+  filtrarDnp,
+  filtrarEixo,
+  formatarDioptria,
+  validarReceita,
+} from "@/lib/receita";
 import type { Grau, Receita } from "@/lib/types";
 
 export default function NovoPedido() {
@@ -31,12 +39,20 @@ export default function NovoPedido() {
   const total = subtotal - vDesc;
 
   function grau(olho: "od" | "oe", campo: keyof Grau, v: string) {
-    setReceita((r) => ({ ...r, [olho]: { ...r[olho], [campo]: v } }));
+    const filtrado = campo === "eixo" ? filtrarEixo(v) : filtrarDioptria(v);
+    setReceita((r) => ({ ...r, [olho]: { ...r[olho], [campo]: filtrado } }));
+  }
+
+  function formatarGrau(olho: "od" | "oe", campo: keyof Grau) {
+    if (campo === "eixo") return;
+    setReceita((r) => ({ ...r, [olho]: { ...r[olho], [campo]: formatarDioptria(r[olho][campo]) } }));
   }
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     if (!cliente.nome.trim()) return setErro("Informe o nome do cliente.");
+    const erroReceita = validarReceita(receita);
+    if (erroReceita) return setErro(erroReceita);
     if (!armacao.trim() && !lentes.trim()) return setErro("Informe a armação ou as lentes.");
     if ([vArm, vLen, pDesc].some((v) => Number.isNaN(v) || v < 0)) return setErro("Confira os valores informados.");
     if (pDesc > 100) return setErro("O desconto não pode passar de 100%.");
@@ -104,7 +120,10 @@ export default function NovoPedido() {
                           className={classeInput}
                           value={receita[olho][c]}
                           placeholder={c === "eixo" ? "0–180" : "±0,00"}
+                          inputMode={c === "eixo" ? "numeric" : undefined}
+                          aria-label={`${{ esferico: "Esférico", cilindrico: "Cilíndrico", eixo: "Eixo" }[c]} ${olho.toUpperCase()}`}
                           onChange={(e) => grau(olho, c, e.target.value)}
+                          onBlur={() => formatarGrau(olho, c)}
                         />
                       </td>
                     ))}
@@ -115,10 +134,21 @@ export default function NovoPedido() {
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <Campo rotulo="Adição">
-              <Input value={receita.adicao} placeholder="+0,00" onChange={(e) => setReceita({ ...receita, adicao: e.target.value })} />
+              <Input
+                value={receita.adicao}
+                placeholder="+0,00"
+                inputMode="decimal"
+                onChange={(e) => setReceita({ ...receita, adicao: filtrarAdicao(e.target.value) })}
+                onBlur={() => setReceita((r) => ({ ...r, adicao: formatarDioptria(r.adicao) }))}
+              />
             </Campo>
             <Campo rotulo="DNP (OD/OE)">
-              <Input value={receita.dnp} placeholder="31/32" onChange={(e) => setReceita({ ...receita, dnp: e.target.value })} />
+              <Input
+                value={receita.dnp}
+                placeholder="31/32"
+                inputMode="decimal"
+                onChange={(e) => setReceita({ ...receita, dnp: filtrarDnp(e.target.value) })}
+              />
             </Campo>
             <Campo rotulo="Médico">
               <Input value={receita.medico} onChange={(e) => setReceita({ ...receita, medico: e.target.value })} />
