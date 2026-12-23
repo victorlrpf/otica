@@ -50,7 +50,7 @@ export function BoletoImpresso({ boleto }: { boleto: Boleto }) {
   const agCodigo = `${empresa.agencia}/${empresa.conta}`;
   const nn = `${empresa.carteira}/${boleto.nossoNumero}`;
   return (
-    <div className="mx-auto w-full max-w-[780px] break-inside-avoid bg-white p-4 text-black print:p-0">
+    <div className="mx-auto w-full min-w-[680px] max-w-[780px] break-inside-avoid bg-white p-4 text-black print:p-0">
       {/* Recibo do pagador */}
       <div className="mb-1 text-right text-[10px] font-semibold uppercase">Recibo do pagador</div>
       <Cabecalho boleto={boleto} />

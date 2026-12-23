@@ -55,7 +55,7 @@ export default function Pedidos() {
           placeholder="Buscar por nome, CPF ou nº"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          className="ml-auto max-w-xs"
+          className="w-full sm:ml-auto sm:w-72"
         />
       </div>
 
@@ -65,11 +65,11 @@ export default function Pedidos() {
         <Tabela>
           <thead>
             <tr>
-              <th>Nº</th>
+              <th className="hidden sm:table-cell">Nº</th>
               <th>Cliente</th>
-              <th>Óculos</th>
-              <th>Previsão</th>
-              <th className="text-right">Total</th>
+              <th className="hidden md:table-cell">Óculos</th>
+              <th className="hidden sm:table-cell">Previsão</th>
+              <th className="hidden text-right lg:table-cell">Total</th>
               <th className="text-right">Saldo</th>
               <th>Status</th>
               <th />
@@ -81,21 +81,24 @@ export default function Pedidos() {
               const atrasado = p.status === "producao" && p.previsaoEntrega < hoje;
               return (
                 <tr key={p.id} className="hover:bg-zinc-50">
-                  <td className="font-mono text-zinc-500">#{p.numero}</td>
+                  <td className="hidden font-mono text-zinc-500 sm:table-cell">#{p.numero}</td>
                   <td>
                     <Link href={`/pedidos/${p.id}`} className="font-medium hover:underline">
                       {p.cliente.nome}
                     </Link>
-                    <div className="text-xs text-zinc-500">{p.cliente.telefone}</div>
+                    <div className="text-xs text-zinc-500">
+                      <span className="sm:hidden">#{p.numero} · </span>
+                      {p.cliente.telefone}
+                    </div>
                   </td>
-                  <td className="max-w-56">
+                  <td className="hidden max-w-56 md:table-cell">
                     <div className="truncate">{p.armacao}</div>
                     <div className="truncate text-xs text-zinc-500">{p.lentes}</div>
                   </td>
-                  <td className={atrasado ? "font-medium text-red-600" : ""}>
+                  <td className={`hidden sm:table-cell ${atrasado ? "font-medium text-red-600" : ""}`}>
                     {data(p.previsaoEntrega)}
                   </td>
-                  <td className="text-right">{brl(p.valorTotal)}</td>
+                  <td className="hidden text-right lg:table-cell">{brl(p.valorTotal)}</td>
                   <td className={`text-right ${saldo > 0 ? "font-medium text-amber-700" : "text-zinc-400"}`}>
                     {brl(saldo)}
                   </td>

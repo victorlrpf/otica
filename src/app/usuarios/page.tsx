@@ -78,7 +78,7 @@ function Usuarios() {
         <thead>
           <tr>
             <th>Nome</th>
-            <th>E-mail</th>
+            <th className="hidden md:table-cell">E-mail</th>
             <th>Nível</th>
             <th>Situação</th>
             <th />
@@ -91,8 +91,9 @@ function Usuarios() {
               <tr key={u.id}>
                 <td className="font-medium">
                   {u.nome || "—"} {souEu && <span className="text-xs text-zinc-500">(você)</span>}
+                  <div className="text-xs font-normal text-zinc-500 md:hidden">{u.email}</div>
                 </td>
-                <td>{u.email}</td>
+                <td className="hidden md:table-cell">{u.email}</td>
                 <td>
                   <Select
                     value={u.papel}

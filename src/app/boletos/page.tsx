@@ -67,7 +67,7 @@ export default function Boletos() {
           placeholder="Nome, nosso número ou linha digitável"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          className="ml-auto max-w-xs"
+          className="w-full sm:ml-auto sm:w-72"
         />
       </div>
 
@@ -78,8 +78,8 @@ export default function Boletos() {
           <thead>
             <tr>
               <th>Pagador</th>
-              <th>Nosso nº</th>
-              <th>Parcela</th>
+              <th className="hidden md:table-cell">Nosso nº</th>
+              <th className="hidden sm:table-cell">Parcela</th>
               <th>Vencimento</th>
               <th className="text-right">Valor</th>
               <th>Status</th>
@@ -95,9 +95,12 @@ export default function Boletos() {
                     <Link href={`/boletos/${b.id}`} className="font-medium hover:underline">
                       {b.sacado.nome}
                     </Link>
+                    <div className="text-xs text-zinc-500 sm:hidden">
+                      Parcela {b.parcela}/{b.totalParcelas}
+                    </div>
                   </td>
-                  <td className="font-mono text-xs">{b.nossoNumero}</td>
-                  <td>
+                  <td className="hidden font-mono text-xs md:table-cell">{b.nossoNumero}</td>
+                  <td className="hidden sm:table-cell">
                     {b.parcela}/{b.totalParcelas}
                   </td>
                   <td>{data(b.vencimento)}</td>

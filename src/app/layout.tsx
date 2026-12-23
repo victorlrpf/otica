@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SomenteNavegador>
             <ProvedorSessao>
               <Navegacao />
-              <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 print:max-w-none print:p-0">
+              <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8 print:max-w-none print:p-0">
                 <Protegido>{children}</Protegido>
               </main>
             </ProvedorSessao>
