@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Navegacao } from "@/components/Navegacao";
 import { SomenteNavegador } from "@/components/SomenteNavegador";
 import { Carregando } from "@/components/ui";
+import { Protegido, ProvedorSessao } from "@/lib/sessao";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -28,14 +29,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-zinc-50 text-zinc-900">
-        <Suspense>
-          <Navegacao />
+        <Suspense fallback={<Carregando />}>
+          <SomenteNavegador>
+            <ProvedorSessao>
+              <Navegacao />
+              <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 print:max-w-none print:p-0">
+                <Protegido>{children}</Protegido>
+              </main>
+            </ProvedorSessao>
+          </SomenteNavegador>
         </Suspense>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 print:max-w-none print:p-0">
-          <Suspense fallback={<Carregando />}>
-            <SomenteNavegador>{children}</SomenteNavegador>
-          </Suspense>
-        </main>
       </body>
     </html>
   );

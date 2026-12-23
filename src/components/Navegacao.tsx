@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ROTAS_PUBLICAS, useSessao } from "@/lib/sessao";
 
 const itens = [
   { href: "/", rotulo: "Painel" },
@@ -9,10 +10,14 @@ const itens = [
   { href: "/retirada", rotulo: "Retirada" },
   { href: "/pagamentos", rotulo: "Pagamentos" },
   { href: "/boletos", rotulo: "Boletos" },
+  { href: "/usuarios", rotulo: "Usuários", admin: true },
 ];
 
 export function Navegacao() {
   const caminho = usePathname();
+  const { perfil, ehAdmin, sair } = useSessao();
+  if (ROTAS_PUBLICAS.some((r) => caminho.startsWith(r))) return null;
+
   return (
     <header className="border-b border-zinc-200 bg-white print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3">
@@ -27,24 +32,39 @@ export function Navegacao() {
           Ótica
         </Link>
         <nav className="flex flex-wrap gap-1 text-sm">
-          {itens.map((i) => {
-            const ativo =
-              i.href === "/" ? caminho === "/" : caminho.startsWith(i.href);
-            return (
-              <Link
-                key={i.href}
-                href={i.href}
-                className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
-                  ativo
-                    ? "bg-indigo-50 text-indigo-700"
-                    : "text-zinc-600 hover:bg-zinc-100"
-                }`}
-              >
-                {i.rotulo}
-              </Link>
-            );
-          })}
+          {itens
+            .filter((i) => !i.admin || ehAdmin)
+            .map((i) => {
+              const ativo = i.href === "/" ? caminho === "/" : caminho.startsWith(i.href);
+              return (
+                <Link
+                  key={i.href}
+                  href={i.href}
+                  className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
+                    ativo ? "bg-indigo-50 text-indigo-700" : "text-zinc-600 hover:bg-zinc-100"
+                  }`}
+                >
+                  {i.rotulo}
+                </Link>
+              );
+            })}
         </nav>
+        {perfil && (
+          <div className="ml-auto flex items-center gap-3 text-sm">
+            <span className="text-right leading-tight">
+              <span className="block font-medium">{perfil.nome || perfil.email}</span>
+              <span className="block text-xs text-zinc-500">
+                {perfil.papel === "admin" ? "Administrador" : "Atendente"}
+              </span>
+            </span>
+            <button
+              onClick={sair}
+              className="rounded-lg border border-zinc-300 px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              Sair
+            </button>
+          </div>
+        )}
       </div>
     </header>
   );
