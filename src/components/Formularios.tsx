@@ -39,6 +39,12 @@ function SeletorPedido({
   );
 }
 
+const dicaObs: Record<NovoPagamento["forma"], string> = {
+  pix: "ID da transação / quem enviou (opcional)",
+  dinheiro: "Ex.: entrada, troco (opcional)",
+  boleto: "Banco / autenticação do boleto pago (opcional)",
+};
+
 export function FormPagamento({
   d,
   pedidoId: fixo,
@@ -62,24 +68,27 @@ export function FormPagamento({
     setValor(s ? valorEmTexto(s) : "");
   }
 
-  function salvar(e: React.FormEvent) {
+  const [enviando, setEnviando] = useState(false);
+
+  async function salvar(e: React.FormEvent) {
     e.preventDefault();
     const v = paraNumero(valor);
     if (!pedidoId) return setErro("Selecione o pedido.");
     if (!(v > 0)) return setErro("Informe um valor válido.");
     const saldo = saldoPedido(d, pedidoId);
     if (v > saldo + 0.001) return setErro(`Valor maior que o saldo do pedido (${brl(saldo)}).`);
-    registrarPagamento({
-      pedidoId,
-      valor: v,
-      forma,
-      data: dataPg,
-      observacao: obs,
-    });
-    setErro("");
-    setObs("");
-    if (!fixo) escolherPedido("");
-    aoConcluir?.();
+    setEnviando(true);
+    try {
+      await registrarPagamento({ pedidoId, valor: v, forma, data: dataPg, observacao: obs });
+      setErro("");
+      setObs("");
+      if (!fixo) escolherPedido("");
+      aoConcluir?.();
+    } catch {
+      // erro já exibido
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -88,25 +97,37 @@ export function FormPagamento({
       <Campo rotulo="Valor (R$)">
         <Input value={valor} inputMode="decimal" onChange={(e) => setValor(e.target.value)} required />
       </Campo>
-      <Campo rotulo="Forma">
-        <Select value={forma} onChange={(e) => setForma(e.target.value as NovoPagamento["forma"])}>
+      <div className="flex flex-col gap-1 text-sm sm:col-span-2">
+        <span className="font-medium text-zinc-700">Cliente pagou via</span>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup">
           {(["pix", "dinheiro", "boleto"] as const).map((f) => (
-            <option key={f} value={f}>
+            <button
+              key={f}
+              type="button"
+              role="radio"
+              aria-checked={forma === f}
+              onClick={() => setForma(f)}
+              className={`rounded-lg border px-3 py-2 font-medium transition-colors ${
+                forma === f
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+                  : "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50"
+              }`}
+            >
               {nomeForma[f]}
-            </option>
+            </button>
           ))}
-        </Select>
-      </Campo>
+        </div>
+      </div>
       <Campo rotulo="Data">
         <Input type="date" value={dataPg} onChange={(e) => setDataPg(e.target.value)} />
       </Campo>
       <Campo rotulo="Observação" className="sm:col-span-2">
-        <Input value={obs} placeholder="Ex.: entrada, NSU, comprovante…" onChange={(e) => setObs(e.target.value)} />
+        <Input value={obs} placeholder={dicaObs[forma]} onChange={(e) => setObs(e.target.value)} />
       </Campo>
       {erro && <p className="text-sm text-red-600 sm:col-span-2">{erro}</p>}
       <div className="sm:col-span-2">
-        <Botao type="submit" variante="sucesso">
-          Registrar pagamento
+        <Botao type="submit" variante="sucesso" disabled={enviando}>
+          {enviando ? "Registrando…" : `Registrar pagamento via ${nomeForma[forma]}`}
         </Botao>
       </div>
     </form>
