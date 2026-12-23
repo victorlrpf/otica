@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Botao, Campo, Cartao, Input, Titulo, classeInput } from "@/components/ui";
 import { brl, hojeISO, mascaraCPF, mascaraTelefone, paraNumero, somarDias } from "@/lib/format";
-import { criarPedido, receitaVazia } from "@/lib/store";
+import { criarPedido, receitaVazia, valorDoDesconto } from "@/lib/store";
 import type { Grau, Receita } from "@/lib/types";
 
 export default function NovoPedido() {
@@ -25,8 +25,9 @@ export default function NovoPedido() {
   const num = (s: string) => (s.trim() ? paraNumero(s) : 0);
   const vArm = num(valorArmacao);
   const vLen = num(valorLentes);
-  const vDesc = num(desconto);
+  const pDesc = num(desconto);
   const subtotal = vArm + vLen;
+  const vDesc = Number.isNaN(subtotal + pDesc) ? 0 : valorDoDesconto(subtotal, pDesc);
   const total = subtotal - vDesc;
 
   function grau(olho: "od" | "oe", campo: keyof Grau, v: string) {
@@ -37,8 +38,8 @@ export default function NovoPedido() {
     e.preventDefault();
     if (!cliente.nome.trim()) return setErro("Informe o nome do cliente.");
     if (!armacao.trim() && !lentes.trim()) return setErro("Informe a armação ou as lentes.");
-    if ([vArm, vLen, vDesc].some((v) => Number.isNaN(v) || v < 0)) return setErro("Confira os valores informados.");
-    if (vDesc > subtotal) return setErro("O desconto não pode ser maior que armação + lentes.");
+    if ([vArm, vLen, pDesc].some((v) => Number.isNaN(v) || v < 0)) return setErro("Confira os valores informados.");
+    if (pDesc > 100) return setErro("O desconto não pode passar de 100%.");
     if (!(total > 0)) return setErro("Informe o valor da armação e/ou das lentes.");
     setSalvando(true);
     try {
@@ -48,7 +49,7 @@ export default function NovoPedido() {
         valorArmacao: vArm,
         lentes,
         valorLentes: vLen,
-        desconto: vDesc,
+        descontoPercentual: pDesc,
         receita,
         dataPedido,
         previsaoEntrega: previsao,
@@ -140,8 +141,19 @@ export default function NovoPedido() {
               <Input value={valorLentes} inputMode="decimal" placeholder="0,00" onChange={(e) => setValorLentes(e.target.value)} />
             </Campo>
             <div className="hidden sm:block" />
-            <Campo rotulo="Desconto (R$)">
-              <Input value={desconto} inputMode="decimal" placeholder="0,00" onChange={(e) => setDesconto(e.target.value)} />
+            <Campo rotulo="Desconto (%)">
+              <div className="relative">
+                <Input
+                  value={desconto}
+                  inputMode="decimal"
+                  placeholder="0"
+                  className="pr-8"
+                  onChange={(e) => setDesconto(e.target.value)}
+                />
+                <span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-zinc-500">
+                  %
+                </span>
+              </div>
             </Campo>
           </div>
 
@@ -156,7 +168,7 @@ export default function NovoPedido() {
             </div>
             {vDesc > 0 && (
               <div className="flex justify-between text-emerald-700">
-                <dt>Desconto</dt>
+                <dt>Desconto ({pct(pDesc)})</dt>
                 <dd>− {brl(vDesc)}</dd>
               </div>
             )}
@@ -194,4 +206,8 @@ export default function NovoPedido() {
       </div>
     </form>
   );
+}
+
+function pct(v: number) {
+  return `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 }

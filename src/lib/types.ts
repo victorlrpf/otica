@@ -35,6 +35,9 @@ export interface Pedido {
   valorArmacao: number;
   lentes: string;
   valorLentes: number;
+  /** Desconto em % sobre armação + lentes */
+  descontoPercentual: number;
+  /** Desconto em R$ (a porcentagem aplicada sobre armação + lentes) */
   desconto: number;
   /** Calculado no banco: armação + lentes − desconto */
   valorTotal: number;

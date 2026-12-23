@@ -201,7 +201,13 @@ export function DetalhePedido() {
             <dl className="grid gap-2 text-sm">
               <Linha rotulo="Armação">{brl(p.valorArmacao)}</Linha>
               <Linha rotulo="Lentes">{brl(p.valorLentes)}</Linha>
-              {p.desconto > 0 && <Linha rotulo="Desconto">− {brl(p.desconto)}</Linha>}
+              {p.desconto > 0 && (
+                <Linha
+                  rotulo={`Desconto (${p.descontoPercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`}
+                >
+                  − {brl(p.desconto)}
+                </Linha>
+              )}
               <Linha rotulo="Total" forte>{brl(p.valorTotal)}</Linha>
               <Linha rotulo="Pago">{brl(pagos)}</Linha>
               <div className="my-1 border-t border-zinc-100" />

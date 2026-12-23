@@ -98,6 +98,7 @@ function dePedido(r: any): Pedido {
     valorArmacao: Number(r.valor_armacao),
     lentes: r.lentes,
     valorLentes: Number(r.valor_lentes),
+    descontoPercentual: Number(r.desconto_percentual),
     desconto: Number(r.desconto),
     valorTotal: Number(r.valor_total),
     receita: { ...receitaVazia(), ...(r.receita ?? {}) },
@@ -183,6 +184,11 @@ function round2(v: number) {
   return Math.round(v * 100) / 100;
 }
 
+/** Desconto em R$ para uma porcentagem, arredondado em centavos como o banco confere. */
+export function valorDoDesconto(subtotal: number, percentual: number) {
+  return Math.round(Number((round2(subtotal) * round2(percentual)).toFixed(6))) / 100;
+}
+
 // ---------- ações ----------
 
 export interface NovoPedido {
@@ -191,7 +197,8 @@ export interface NovoPedido {
   valorArmacao: number;
   lentes: string;
   valorLentes: number;
-  desconto: number;
+  /** Porcentagem de desconto (0 a 100) */
+  descontoPercentual: number;
   receita: Receita;
   dataPedido: string;
   previsaoEntrega: string;
@@ -212,7 +219,8 @@ export function criarPedido(input: NovoPedido): Promise<string> {
           valor_armacao: round2(input.valorArmacao),
           lentes: input.lentes,
           valor_lentes: round2(input.valorLentes),
-          desconto: round2(input.desconto),
+          desconto_percentual: round2(input.descontoPercentual),
+          desconto: valorDoDesconto(input.valorArmacao + input.valorLentes, input.descontoPercentual),
           receita: input.receita,
           data_pedido: input.dataPedido,
           previsao_entrega: input.previsaoEntrega || null,
