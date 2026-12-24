@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Botao, Carregando, Input, Selo, Tabela, Titulo, Vazio, classeBotao } from "@/components/ui";
 import { brl, corStatusPedido, data, hojeISO, nomeStatusPedido } from "@/lib/format";
+import { pedidoAtrasado, pedidoCombina } from "@/lib/pedidos";
 import { marcarPronto, saldoPedido, useDados } from "@/lib/store";
 import type { StatusPedido } from "@/lib/types";
 
@@ -15,14 +16,8 @@ export default function Pedidos() {
   const [busca, setBusca] = useState("");
   if (!d) return <Carregando />;
 
-  const termo = busca.trim().toLowerCase();
   const lista = d.pedidos.filter(
-    (p) =>
-      (filtro === "todos" || p.status === filtro) &&
-      (!termo ||
-        p.cliente.nome.toLowerCase().includes(termo) ||
-        p.cliente.cpf.includes(termo) ||
-        String(p.numero) === termo),
+    (p) => (filtro === "todos" || p.status === filtro) && pedidoCombina(p, busca),
   );
   const hoje = hojeISO();
 
@@ -78,7 +73,7 @@ export default function Pedidos() {
           <tbody>
             {lista.map((p) => {
               const saldo = saldoPedido(d, p.id);
-              const atrasado = p.status === "producao" && p.previsaoEntrega < hoje;
+              const atrasado = pedidoAtrasado(p, hoje);
               return (
                 <tr key={p.id} className="hover:bg-zinc-50">
                   <td className="hidden font-mono text-zinc-500 sm:table-cell">#{p.numero}</td>

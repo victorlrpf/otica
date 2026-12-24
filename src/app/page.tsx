@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Cartao, Carregando, Selo, Tabela, Titulo, Vazio, classeBotao } from "@/components/ui";
 import { brl, corStatusBoleto, data, hojeISO, nomeStatusBoleto } from "@/lib/format";
+import { pedidoAtrasado } from "@/lib/pedidos";
 import { saldoPedido, statusBoleto, useDados } from "@/lib/store";
 
 export default function Painel() {
@@ -13,7 +14,7 @@ export default function Painel() {
   const mes = hoje.slice(0, 7);
   const producao = d.pedidos.filter((p) => p.status === "producao");
   const prontos = d.pedidos.filter((p) => p.status === "pronto");
-  const atrasados = producao.filter((p) => p.previsaoEntrega < hoje);
+  const atrasados = producao.filter((p) => pedidoAtrasado(p, hoje));
   const boletosAbertos = d.boletos.filter((b) => b.status === "aberto");
   const vencidos = boletosAbertos.filter((b) => statusBoleto(b) === "vencido");
   const recebidoMes = d.pagamentos

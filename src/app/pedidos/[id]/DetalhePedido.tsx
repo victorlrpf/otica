@@ -69,7 +69,7 @@ export function DetalhePedido() {
             {(p.status === "producao" || p.status === "pronto") && (
               <Botao
                 variante="perigo"
-                onClick={() => confirm("Cancelar este pedido?") && cancelarPedido(p.id)}
+                onClick={() => confirm("Cancelar este pedido? Os boletos em aberto dele também serão cancelados.") && cancelarPedido(p.id)}
               >
                 Cancelar pedido
               </Botao>

@@ -235,8 +235,16 @@ export function criarPedido(input: NovoPedido): Promise<string> {
 
 function mudarPedido(id: string, patch: Record<string, unknown>) {
   return alterar(async () => {
-    checar(await supabaseNavegador().from("pedidos").update(patch).eq("id", id));
+    await atualizarPedido(id, patch);
   });
+}
+
+async function atualizarPedido(id: string, patch: Record<string, unknown>) {
+  const { data } = checar(
+    await supabaseNavegador().from("pedidos").update(patch).eq("id", id).select("id"),
+  );
+  // o RLS não devolve erro quando bloqueia: apenas não altera nenhuma linha
+  if (!data?.length) throw new Error("o pedido não foi alterado. Verifique seu acesso e tente de novo.");
 }
 
 export const marcarPronto = (id: string) =>
@@ -248,7 +256,22 @@ export const voltarParaProducao = (id: string) =>
 export const registrarRetirada = (id: string, retiradoPor: string, dataRetirada: string) =>
   mudarPedido(id, { status: "entregue", retirado_por: retiradoPor, data_retirada: dataRetirada });
 
-export const cancelarPedido = (id: string) => mudarPedido(id, { status: "cancelado" });
+/**
+ * Cancela o pedido e as cobranças ainda em aberto; o que já foi pago fica como está.
+ * O pedido é o último passo: se algo falhar antes, ele continua ativo e dá para repetir.
+ */
+export function cancelarPedido(id: string) {
+  return alterar(async () => {
+    const sb = supabaseNavegador();
+    checar(
+      await sb.from("boletos").update({ status: "cancelado" }).eq("pedido_id", id).eq("status", "aberto"),
+    );
+    checar(
+      await sb.from("pagamentos").update({ status: "cancelado" }).eq("pedido_id", id).eq("status", "pendente"),
+    );
+    await atualizarPedido(id, { status: "cancelado" });
+  });
+}
 
 export interface NovoPagamento {
   pedidoId: string;

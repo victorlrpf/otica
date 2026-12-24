@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FormPagamento } from "@/components/Formularios";
 import { Botao, Campo, Cartao, Carregando, Input, Selo, Titulo, Vazio } from "@/components/ui";
 import { brl, data, hojeISO } from "@/lib/format";
+import { pedidoCombina } from "@/lib/pedidos";
 import { registrarRetirada, saldoPedido, saldoSemCobranca, useDados } from "@/lib/store";
 
 export function Retirada() {
@@ -17,14 +18,7 @@ export function Retirada() {
   if (!d) return <Carregando />;
 
   const prontos = d.pedidos.filter((p) => p.status === "pronto");
-  const termo = busca.trim().toLowerCase();
-  const lista = prontos.filter(
-    (p) =>
-      !termo ||
-      p.cliente.nome.toLowerCase().includes(termo) ||
-      p.cliente.cpf.includes(termo) ||
-      String(p.numero) === termo,
-  );
+  const lista = prontos.filter((p) => pedidoCombina(p, busca));
   const pedido = prontos.find((p) => p.id === selecionado);
 
   return (
@@ -109,14 +103,23 @@ function FormRetirada({
   const [dataRet, setDataRet] = useState(hojeISO());
   const [conferido, setConferido] = useState(false);
 
-  function entregar() {
+  const [enviando, setEnviando] = useState(false);
+
+  async function entregar() {
     if (!retiradoPor.trim()) return alert("Informe quem está retirando.");
     if (
       saldo > 0 &&
       !confirm(`Ainda há saldo de ${brl(saldo)} em aberto. Entregar mesmo assim?`)
     )
       return;
-    registrarRetirada(p.id, retiradoPor.trim(), dataRet);
+    setEnviando(true);
+    try {
+      await registrarRetirada(p.id, retiradoPor.trim(), dataRet);
+    } catch {
+      // erro já exibido: continua na tela para tentar de novo
+      setEnviando(false);
+      return;
+    }
     aoEntregar();
   }
 
@@ -164,8 +167,8 @@ function FormRetirada({
           Conferi armação, lentes e ajuste com o cliente
         </label>
         <div className="mt-4">
-          <Botao variante="sucesso" disabled={!conferido} onClick={entregar}>
-            Confirmar entrega
+          <Botao variante="sucesso" disabled={!conferido || enviando} onClick={entregar}>
+            {enviando ? "Registrando…" : "Confirmar entrega"}
           </Botao>
         </div>
       </Cartao>

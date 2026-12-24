@@ -5,6 +5,7 @@ import { useState } from "react";
 import { FormBoleto } from "@/components/Formularios";
 import { Botao, Cartao, Carregando, Input, Selo, Tabela, Titulo, Vazio } from "@/components/ui";
 import { brl, corStatusBoleto, data, hojeISO, nomeStatusBoleto } from "@/lib/format";
+import { normalizar } from "@/lib/pedidos";
 import { baixarBoleto, cancelarBoleto, statusBoleto, useDados } from "@/lib/store";
 import type { StatusBoleto } from "@/lib/types";
 
@@ -18,13 +19,13 @@ export default function Boletos() {
   const [novo, setNovo] = useState(false);
   if (!d) return <Carregando />;
 
-  const termo = busca.trim().toLowerCase();
+  const termo = normalizar(busca);
   const lista = [...d.boletos]
     .filter((b) => filtro === "todos" || statusBoleto(b) === filtro)
     .filter(
       (b) =>
         !termo ||
-        b.sacado.nome.toLowerCase().includes(termo) ||
+        normalizar(b.sacado.nome).includes(termo) ||
         b.nossoNumero.includes(termo) ||
         b.linhaDigitavel.replace(/\D/g, "").includes(termo.replace(/\D/g, "") || "§"),
     )
