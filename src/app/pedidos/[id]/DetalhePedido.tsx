@@ -17,6 +17,7 @@ import {
   nomeStatusPagamento,
   nomeStatusPedido,
 } from "@/lib/format";
+import { podeEditar } from "@/lib/pedidos";
 import {
   cancelarPagamento,
   cancelarPedido,
@@ -54,6 +55,11 @@ export function DetalhePedido() {
         }
         acoes={
           <>
+            {podeEditar(p) && (
+              <Link href={`/pedidos/${p.id}/editar`} className={classeBotao("secundario")}>
+                Editar
+              </Link>
+            )}
             {p.status === "producao" && (
               <Botao onClick={() => marcarPronto(p.id)}>Óculos chegou / pronto</Botao>
             )}

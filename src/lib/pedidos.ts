@@ -1,4 +1,4 @@
-import type { Pedido } from "./types";
+import type { Pedido, StatusPedido } from "./types";
 
 /** Minúsculas e sem acentos, para comparar textos na busca. */
 export function normalizar(v: string) {
@@ -24,3 +24,8 @@ export function pedidoCombina(p: Pick<Pedido, "numero" | "cliente">, busca: stri
 export function pedidoAtrasado(p: Pick<Pedido, "status" | "previsaoEntrega">, hoje: string) {
   return p.status === "producao" && p.previsaoEntrega !== "" && p.previsaoEntrega < hoje;
 }
+
+/** Depois de entregue ou cancelado, o pedido fica como histórico. */
+export const STATUS_EDITAVEIS: StatusPedido[] = ["producao", "pronto"];
+
+export const podeEditar = (p: Pick<Pedido, "status">) => STATUS_EDITAVEIS.includes(p.status);

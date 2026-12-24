@@ -3,7 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { empresa } from "./config";
 import { gerarCodigoBarras, linhaDigitavel } from "./boleto";
-import { hojeISO, somarMeses } from "./format";
+import { brl, hojeISO, somarMeses } from "./format";
+import { STATUS_EDITAVEIS } from "./pedidos";
 import { supabaseNavegador } from "./supabase/cliente";
 import type { Boleto, Cliente, Dados, FormaPagamento, Pagamento, Pedido, Receita, StatusBoleto } from "./types";
 
@@ -160,6 +161,11 @@ export function totalPendente(d: Dados, pedidoId: string) {
     .reduce((s, p) => s + p.valor, 0);
 }
 
+/** Pago + pendente: o total do pedido não pode ficar abaixo disso. */
+export function totalCobrado(d: Dados, pedidoId: string) {
+  return round2(totalPago(d, pedidoId) + totalPendente(d, pedidoId));
+}
+
 export function saldoPedido(d: Dados, pedidoId: string) {
   const pedido = d.pedidos.find((p) => p.id === pedidoId);
   if (!pedido) return 0;
@@ -206,34 +212,69 @@ export interface NovoPedido {
   observacoes: string;
 }
 
+function linhaPedido(input: NovoPedido) {
+  return {
+    cliente_nome: input.cliente.nome.trim(),
+    cliente_cpf: input.cliente.cpf,
+    cliente_telefone: input.cliente.telefone,
+    cliente_endereco: input.cliente.endereco ?? "",
+    armacao: input.armacao,
+    valor_armacao: round2(input.valorArmacao),
+    lentes: input.lentes,
+    valor_lentes: round2(input.valorLentes),
+    desconto_percentual: round2(input.descontoPercentual),
+    desconto: valorDoDesconto(input.valorArmacao + input.valorLentes, input.descontoPercentual),
+    receita: input.receita,
+    data_pedido: input.dataPedido,
+    previsao_entrega: input.previsaoEntrega || null,
+    observacoes: input.observacoes,
+  };
+}
+
 export function criarPedido(input: NovoPedido): Promise<string> {
   return alterar(async () => {
     const { data } = checar(
-      await supabaseNavegador()
-        .from("pedidos")
-        .insert({
-          cliente_nome: input.cliente.nome.trim(),
-          cliente_cpf: input.cliente.cpf,
-          cliente_telefone: input.cliente.telefone,
-          cliente_endereco: input.cliente.endereco ?? "",
-          armacao: input.armacao,
-          valor_armacao: round2(input.valorArmacao),
-          lentes: input.lentes,
-          valor_lentes: round2(input.valorLentes),
-          desconto_percentual: round2(input.descontoPercentual),
-          desconto: valorDoDesconto(input.valorArmacao + input.valorLentes, input.descontoPercentual),
-          receita: input.receita,
-          data_pedido: input.dataPedido,
-          previsao_entrega: input.previsaoEntrega || null,
-          observacoes: input.observacoes,
-        })
-        .select("id")
-        .single(),
+      await supabaseNavegador().from("pedidos").insert(linhaPedido(input)).select("id").single(),
     );
     return data!.id as string;
   });
 }
 
+export const avisoTotalMinimo = (minimo: number) =>
+  `O total não pode ficar abaixo de ${brl(minimo)}, que já foi pago ou está em boletos em aberto. ` +
+  "Estorne o pagamento ou cancele o boleto antes.";
+
+/**
+ * Corrige um pedido em produção ou pronto. Os boletos em aberto recebem os dados novos do cliente;
+ * os já pagos ficam como foram emitidos.
+ */
+export function editarPedido(id: string, input: NovoPedido): Promise<void> {
+  return alterar(async () => {
+    const sb = supabaseNavegador();
+    // confere no banco, e não no cache: outra pessoa pode ter recebido um pagamento agora
+    const { data: cobrancas } = checar(
+      await sb.from("pagamentos").select("valor").eq("pedido_id", id).in("status", ["pago", "pendente"]),
+    );
+    const minimo = round2((cobrancas ?? []).reduce((s, c) => s + Number(c.valor), 0));
+    const linha = linhaPedido(input);
+    if (round2(linha.valor_armacao + linha.valor_lentes - linha.desconto) < minimo) {
+      throw new Error(avisoTotalMinimo(minimo));
+    }
+    const { data } = checar(
+      await sb.from("pedidos").update(linha).eq("id", id).in("status", STATUS_EDITAVEIS).select("id"),
+    );
+    if (!data?.length) {
+      throw new Error("o pedido não foi alterado. Ele pode ter sido entregue ou cancelado, ou você está sem acesso.");
+    }
+    checar(
+      await sb
+        .from("boletos")
+        .update({ sacado: { ...input.cliente, nome: linha.cliente_nome } })
+        .eq("pedido_id", id)
+        .eq("status", "aberto"),
+    );
+  });
+}
 function mudarPedido(id: string, patch: Record<string, unknown>) {
   return alterar(async () => {
     await atualizarPedido(id, patch);
