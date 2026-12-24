@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Navegacao } from "@/components/Navegacao";
 import { SomenteNavegador } from "@/components/SomenteNavegador";
 import { Carregando } from "@/components/ui";
+import { empresa } from "@/lib/config";
 import { Protegido, ProvedorSessao } from "@/lib/sessao";
 import "./globals.css";
 
@@ -18,7 +19,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ótica — Gestão",
+  title: `${empresa.nome} — Gestão`,
   description: "Pedidos de óculos, retirada, pagamentos e boletos",
 };
 

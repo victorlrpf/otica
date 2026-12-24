@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { empresa } from "@/lib/config";
 import { ROTAS_PUBLICAS, useSessao } from "@/lib/sessao";
 
 const itens = [
@@ -73,7 +74,7 @@ export function Navegacao() {
               <path d="M10 14h4M3 14l1.5-6M21 14l-1.5-6" />
             </svg>
           </span>
-          Ótica
+          {empresa.nome}
         </Link>
 
         <nav className="hidden flex-wrap gap-1 text-sm md:flex">{links}</nav>

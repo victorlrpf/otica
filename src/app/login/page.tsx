@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { TelaAcesso } from "@/components/TelaAcesso";
 import { Botao, Campo, Input } from "@/components/ui";
+import { empresa } from "@/lib/config";
 import { supabaseNavegador } from "@/lib/supabase/cliente";
 
 export default function Login() {
@@ -33,7 +34,7 @@ export default function Login() {
   }
 
   return (
-    <TelaAcesso titulo="Entrar" sub="Gestão da ótica">
+    <TelaAcesso titulo="Entrar" sub={`Gestão da ${empresa.nome}`}>
       <form onSubmit={entrar} className="grid gap-4">
         <Campo rotulo="E-mail">
           <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

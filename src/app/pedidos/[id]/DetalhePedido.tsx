@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { AvisarWhatsApp } from "@/components/AvisarWhatsApp";
 import { FormBoleto, FormPagamento } from "@/components/Formularios";
 import { Botao, Cartao, Carregando, Selo, Tabela, Titulo, Vazio, classeBotao } from "@/components/ui";
 import {
@@ -58,6 +59,7 @@ export function DetalhePedido() {
             )}
             {p.status === "pronto" && (
               <>
+                <AvisarWhatsApp pedido={p} />
                 <Botao variante="secundario" onClick={() => voltarParaProducao(p.id)}>
                   Voltar p/ produção
                 </Botao>

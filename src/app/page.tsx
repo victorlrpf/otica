@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AvisarWhatsApp } from "@/components/AvisarWhatsApp";
 import { Cartao, Carregando, Selo, Tabela, Titulo, Vazio, classeBotao } from "@/components/ui";
 import { brl, corStatusBoleto, data, hojeISO, nomeStatusBoleto } from "@/lib/format";
 import { pedidoAtrasado } from "@/lib/pedidos";
@@ -66,11 +67,14 @@ export default function Painel() {
                         Pronto desde {data(p.dataPronto)} · {p.cliente.telefone}
                       </p>
                     </div>
-                    {saldo > 0 ? (
-                      <Selo cor="bg-amber-100 text-amber-800">Saldo {brl(saldo)}</Selo>
-                    ) : (
-                      <Selo cor="bg-emerald-100 text-emerald-800">Quitado</Selo>
-                    )}
+                    <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+                      {saldo > 0 ? (
+                        <Selo cor="bg-amber-100 text-amber-800">Saldo {brl(saldo)}</Selo>
+                      ) : (
+                        <Selo cor="bg-emerald-100 text-emerald-800">Quitado</Selo>
+                      )}
+                      <AvisarWhatsApp pedido={p} pequeno />
+                    </div>
                   </li>
                 );
               })}
