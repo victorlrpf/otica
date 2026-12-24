@@ -8,6 +8,7 @@ Front-end em Next.js 16 (App Router, TypeScript, Tailwind) para gerenciar uma ó
 - **Usuários**: o admin cria usuários com senha inicial, troca o nível, ativa/desativa e redefine senha.
 - **Valor do produto**: valor da armação + valor das lentes − desconto (calculado no banco).
 - **Pagamentos**: Pix, dinheiro, cartão (crédito em até 12x ou débito, passado na maquininha da loja) e boleto bancário; estorno; resumo do mês por forma de pagamento.
+- **Impressão**: ordem de serviço para o laboratório (sem valores nem CPF) e recibo do cliente com valor por extenso.
 - **Boletos**: boleto único ou carnê (até 12 parcelas mensais), linha digitável e código de barras no padrão FEBRABAN (com o fator de vencimento novo, de 2025), impressão/PDF, baixa e cancelamento.
 
 ## Rodar localmente
@@ -34,7 +35,7 @@ Variáveis opcionais (Settings → Environment Variables) com os dados que apare
 
 | Variável | Exemplo |
 | --- | --- |
-| `NEXT_PUBLIC_EMPRESA_NOME` | Ótica Visão Clara |
+| `NEXT_PUBLIC_EMPRESA_NOME` | Nossa Ótica |
 | `NEXT_PUBLIC_EMPRESA_CNPJ` | 00.000.000/0001-00 |
 | `NEXT_PUBLIC_EMPRESA_ENDERECO` | Rua Exemplo, 123 - Centro |
 | `NEXT_PUBLIC_BOLETO_BANCO` / `_BANCO_NOME` | 341 / Banco Itaú S.A. |

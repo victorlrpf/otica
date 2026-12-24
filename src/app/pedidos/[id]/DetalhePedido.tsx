@@ -246,6 +246,19 @@ export function DetalhePedido() {
             </Cartao>
           )}
 
+          <Cartao titulo="Imprimir">
+            <div className="flex flex-wrap gap-2">
+              {ativo && (
+                <Link href={`/pedidos/${p.id}/os`} className={classeBotao("secundario", true)}>
+                  Ordem de serviço
+                </Link>
+              )}
+              <Link href={`/pedidos/${p.id}/recibo`} className={classeBotao("secundario", true)}>
+                {pagos > 0 ? "Recibo" : "Comprovante"}
+              </Link>
+            </div>
+          </Cartao>
+
           <Cartao titulo="Cliente">
             <dl className="grid gap-2 text-sm">
               <Info rotulo="CPF">{p.cliente.cpf || "—"}</Info>

@@ -77,7 +77,7 @@ export function VerBoleto() {
         precisa ser registrado no banco ou num emissor de boletos — veja o README.
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm print:border-0 print:shadow-none">
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
         <BoletoImpresso boleto={b} />
       </div>
     </>
