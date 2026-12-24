@@ -1,5 +1,6 @@
 import type {
   FormaPagamento,
+  Pagamento,
   StatusBoleto,
   StatusPagamento,
   StatusPedido,
@@ -63,8 +64,14 @@ export const corStatusPedido: Record<StatusPedido, string> = {
 export const nomeForma: Record<FormaPagamento, string> = {
   pix: "Pix",
   dinheiro: "Dinheiro",
+  credito: "Cartão de crédito",
+  debito: "Cartão de débito",
   boleto: "Boleto bancário",
 };
+
+/** Forma com as parcelas, quando houver: "Cartão de crédito 3x". */
+export const descreverForma = (p: Pick<Pagamento, "forma" | "parcelas">) =>
+  p.parcelas > 1 ? `${nomeForma[p.forma]} ${p.parcelas}x` : nomeForma[p.forma];
 
 export const nomeStatusPagamento: Record<StatusPagamento, string> = {
   pago: "Pago",

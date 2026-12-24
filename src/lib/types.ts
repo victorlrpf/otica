@@ -1,6 +1,6 @@
 export type StatusPedido = "producao" | "pronto" | "entregue" | "cancelado";
 
-export type FormaPagamento = "pix" | "dinheiro" | "boleto";
+export type FormaPagamento = "pix" | "dinheiro" | "credito" | "debito" | "boleto";
 
 export type StatusPagamento = "pago" | "pendente" | "cancelado";
 
@@ -56,6 +56,8 @@ export interface Pagamento {
   pedidoId: string;
   valor: number;
   forma: FormaPagamento;
+  /** Vezes no cartão de crédito; 1 nas outras formas */
+  parcelas: number;
   data: string;
   status: StatusPagamento;
   boletoId?: string;

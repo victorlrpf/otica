@@ -5,7 +5,7 @@ import { empresa } from "./config";
 import { gerarCodigoBarras, linhaDigitavel } from "./boleto";
 import { hojeISO, somarMeses } from "./format";
 import { supabaseNavegador } from "./supabase/cliente";
-import type { Boleto, Cliente, Dados, Pagamento, Pedido, Receita, StatusBoleto } from "./types";
+import type { Boleto, Cliente, Dados, FormaPagamento, Pagamento, Pedido, Receita, StatusBoleto } from "./types";
 
 // ---------- cache em memória, carregado do Supabase ----------
 
@@ -118,6 +118,7 @@ function dePagamento(r: any): Pagamento {
     pedidoId: r.pedido_id,
     valor: Number(r.valor),
     forma: r.forma,
+    parcelas: Number(r.parcelas ?? 1),
     data: r.data,
     status: r.status,
     boletoId: r.boleto_id ?? undefined,
@@ -277,7 +278,9 @@ export interface NovoPagamento {
   pedidoId: string;
   valor: number;
   /** "boleto" aqui = cliente pagou um boleto bancário (registro manual) */
-  forma: "pix" | "dinheiro" | "boleto";
+  forma: FormaPagamento;
+  /** Só vale para crédito; nas outras formas grava 1 */
+  parcelas: number;
   data: string;
   observacao: string;
 }
@@ -289,6 +292,7 @@ export function registrarPagamento(input: NovoPagamento) {
         pedido_id: input.pedidoId,
         valor: round2(input.valor),
         forma: input.forma,
+        parcelas: input.forma === "credito" ? input.parcelas : 1,
         data: input.data,
         status: "pago",
         observacao: input.observacao,

@@ -12,7 +12,7 @@ import {
   corStatusPagamento,
   corStatusPedido,
   data,
-  nomeForma,
+  descreverForma,
   nomeStatusBoleto,
   nomeStatusPagamento,
   nomeStatusPedido,
@@ -145,7 +145,7 @@ export function DetalhePedido() {
                     <tr key={pg.id}>
                       <td>{data(pg.data)}</td>
                       <td>
-                        {nomeForma[pg.forma]}
+                        {descreverForma(pg)}
                         {pg.observacao && <div className="text-xs text-zinc-500">{pg.observacao}</div>}
                       </td>
                       <td className="text-right">{brl(pg.valor)}</td>

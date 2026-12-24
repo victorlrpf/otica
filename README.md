@@ -7,7 +7,7 @@ Front-end em Next.js 16 (App Router, TypeScript, Tailwind) para gerenciar uma ó
 - **Login e níveis de acesso**: administrador (tudo, inclusive usuários) e atendente (pedidos, retirada, pagamentos, boletos).
 - **Usuários**: o admin cria usuários com senha inicial, troca o nível, ativa/desativa e redefine senha.
 - **Valor do produto**: valor da armação + valor das lentes − desconto (calculado no banco).
-- **Pagamentos**: Pix, dinheiro e boleto bancário; estorno; resumo do mês por forma de pagamento.
+- **Pagamentos**: Pix, dinheiro, cartão (crédito em até 12x ou débito, passado na maquininha da loja) e boleto bancário; estorno; resumo do mês por forma de pagamento.
 - **Boletos**: boleto único ou carnê (até 12 parcelas mensais), linha digitável e código de barras no padrão FEBRABAN (com o fator de vencimento novo, de 2025), impressão/PDF, baixa e cancelamento.
 
 ## Rodar localmente

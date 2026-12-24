@@ -42,6 +42,8 @@ function SeletorPedido({
 const dicaObs: Record<NovoPagamento["forma"], string> = {
   pix: "ID da transação / quem enviou (opcional)",
   dinheiro: "Ex.: entrada, troco (opcional)",
+  credito: "Bandeira / NSU do comprovante (opcional)",
+  debito: "Bandeira / NSU do comprovante (opcional)",
   boleto: "Banco / autenticação do boleto pago (opcional)",
 };
 
@@ -58,6 +60,7 @@ export function FormPagamento({
   const saldoInicial = pedidoId ? saldoSemCobranca(d, pedidoId) : 0;
   const [valor, setValor] = useState(saldoInicial ? valorEmTexto(saldoInicial) : "");
   const [forma, setForma] = useState<NovoPagamento["forma"]>("pix");
+  const [parcelas, setParcelas] = useState(1);
   const [dataPg, setDataPg] = useState(hojeISO());
   const [obs, setObs] = useState("");
   const [erro, setErro] = useState("");
@@ -79,9 +82,10 @@ export function FormPagamento({
     if (v > saldo + 0.001) return setErro(`Valor maior que o saldo do pedido (${brl(saldo)}).`);
     setEnviando(true);
     try {
-      await registrarPagamento({ pedidoId, valor: v, forma, data: dataPg, observacao: obs });
+      await registrarPagamento({ pedidoId, valor: v, forma, parcelas, data: dataPg, observacao: obs });
       setErro("");
       setObs("");
+      setParcelas(1);
       if (!fixo) escolherPedido("");
       aoConcluir?.();
     } catch {
@@ -99,8 +103,8 @@ export function FormPagamento({
       </Campo>
       <div className="flex flex-col gap-1 text-sm sm:col-span-2">
         <span className="font-medium text-zinc-700">Cliente pagou via</span>
-        <div className="grid grid-cols-3 gap-2" role="radiogroup">
-          {(["pix", "dinheiro", "boleto"] as const).map((f) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup">
+          {(["pix", "dinheiro", "credito", "debito", "boleto"] as const).map((f) => (
             <button
               key={f}
               type="button"
@@ -121,6 +125,17 @@ export function FormPagamento({
       <Campo rotulo="Data">
         <Input type="date" value={dataPg} onChange={(e) => setDataPg(e.target.value)} />
       </Campo>
+      {forma === "credito" && (
+        <Campo rotulo="Parcelas no cartão">
+          <Select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))}>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n === 1 ? "À vista" : `${n}x`}
+              </option>
+            ))}
+          </Select>
+        </Campo>
+      )}
       <Campo rotulo="Observação" className="sm:col-span-2">
         <Input value={obs} placeholder={dicaObs[forma]} onChange={(e) => setObs(e.target.value)} />
       </Campo>

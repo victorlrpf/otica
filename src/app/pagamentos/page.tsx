@@ -8,6 +8,7 @@ import {
   brl,
   corStatusPagamento,
   data,
+  descreverForma,
   hojeISO,
   nomeForma,
   nomeStatusPagamento,
@@ -109,7 +110,7 @@ export default function Pagamentos() {
                     {pg.observacao && <div className="text-xs text-zinc-500">{pg.observacao}</div>}
                   </td>
                   <td>
-                    {nomeForma[pg.forma]}
+                    {descreverForma(pg)}
                   </td>
                   <td className="text-right">{brl(pg.valor)}</td>
                   <td>
