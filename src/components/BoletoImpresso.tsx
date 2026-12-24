@@ -45,6 +45,16 @@ function bancoDV(banco: string) {
   return r >= 10 ? "0" : String(r);
 }
 
+/** O boleto ainda não é registrado no banco: a faixa evita que alguém tente pagar. */
+function FaixaDemonstracao() {
+  // borda e texto pretos: o navegador costuma tirar as cores de fundo ao imprimir
+  return (
+    <div className="mb-2 border-2 border-black py-1 text-center text-sm font-bold uppercase tracking-widest">
+      Demonstração – não pagar
+    </div>
+  );
+}
+
 export function BoletoImpresso({ boleto }: { boleto: Boleto }) {
   const sacado = boleto.sacado;
   const agCodigo = `${empresa.agencia}/${empresa.conta}`;
@@ -52,6 +62,7 @@ export function BoletoImpresso({ boleto }: { boleto: Boleto }) {
   return (
     <div className="mx-auto w-full min-w-[680px] max-w-[780px] break-inside-avoid bg-white p-4 text-black print:p-0">
       {/* Recibo do pagador */}
+      <FaixaDemonstracao />
       <div className="mb-1 text-right text-[10px] font-semibold uppercase">Recibo do pagador</div>
       <Cabecalho boleto={boleto} />
       <div className="grid grid-cols-[3fr_1fr_1fr_1.3fr]">
@@ -75,6 +86,7 @@ export function BoletoImpresso({ boleto }: { boleto: Boleto }) {
       <div className="my-4 border-t border-dashed border-zinc-500" />
 
       {/* Ficha de compensação */}
+      <FaixaDemonstracao />
       <Cabecalho boleto={boleto} />
       <div className="grid grid-cols-[4fr_1.3fr]">
         <C rotulo="Local de pagamento">Pagável em qualquer banco até o vencimento</C>
